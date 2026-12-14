@@ -251,7 +251,7 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
 .ct-cov th{background:var(--navy,#173a66);color:#fff;padding:6px 8px;font-weight:800;text-align:right}.ct-cov td{padding:5px 8px;border-top:1px solid #e6edf5}.ct-cov td.n{direction:ltr;text-align:center;white-space:nowrap}
 .ct-form{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px;margin-top:20px}.ct-f{display:flex;align-items:flex-end;gap:8px;font-size:15px;font-weight:800}
 .ct-f span{flex:1;border-bottom:1.5px dotted #6b7a90;min-height:26px;padding:0 6px;font-weight:700;color:#16243a}
-.ct-stampbox{grid-column:1/-1;display:flex;justify-content:flex-end}.ct-stampbox div{width:170px;height:120px;border:1.5px dashed #9db5d3;border-radius:12px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font-size:14px;font-weight:800;color:#6b7a90}
+.ct-stampbox{grid-column:1/-1;display:flex;justify-content:flex-end}.ct-stampbox div{width:200px;text-align:center;height:120px;border:1.5px dashed #9db5d3;border-radius:12px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font-size:14px;font-weight:800;color:#6b7a90}
 .ct-end{margin-top:12px;font-size:15px;font-weight:800}
 .ct-sign{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:22px}.ct-sign div{border-top:1.5px dashed #9db5d3;padding-top:6px;text-align:center;font-size:14px;font-weight:800;color:#44546a}
 .sh-seal{position:absolute;bottom:6px;width:150px;height:150px;object-fit:contain;mix-blend-mode:multiply;opacity:.9;z-index:3;pointer-events:none}
@@ -605,8 +605,8 @@ function termsHtml(q){const p=sheetParts({...q,items:[],notes:[],showStamp:false
   const intro='<div class="sh-title"><div class="ar">عقد الضمان</div><div class="en">WARRANTY</div></div>'+(typeName(q.sysType)?'<div class="sh-type">نوع المنظومة: '+esc(typeName(q.sysType))+'</div>':'')+
     '<div class="sh-info'+(q.title?' t4':'')+'"><div class="sh-box wide"><div class="l">المشتري</div><div class="v">'+(esc(q.recipient)||'—')+'</div></div>'+(q.title?'<div class="sh-box ttl"><div class="l">عنوان المشروع</div><div class="v">'+esc(q.title)+'</div></div>':'')+
     '<div class="sh-box"><div class="l">ملحق بعرض السعر</div><div class="v num">'+(q.number?'# '+esc(toLatin(q.number)):'—')+'</div></div><div class="sh-box"><div class="l">تاريخ العرض</div><div class="v num">'+esc(fmtDate(q.date))+'</div></div></div>';
-  const form='<div class="ct-form"><div class="ct-f">اسم الزبون:<span>'+esc(q.recipient||'')+'</span></div><div class="ct-f">التاريخ:<span></span></div>'+
-    '<div class="ct-f">توقيع الزبون:<span></span></div><div class="ct-f">اسم المخوّل عن الشركة:<span></span></div><div class="ct-stampbox"><div>ختم الشركة</div></div></div>';
+  const form='<div class="ct-form"><div class="ct-f">اسم الزبون:<span></span></div><div class="ct-f">التاريخ:<span></span></div>'+
+    '<div class="ct-f">توقيع الزبون:<span></span></div><div></div><div class="ct-stampbox"><div>ختم أو توقيع مخوّل الشركة</div></div></div>';
   return '<div class="sheet a4 one">'+p.head+'<div class="sh-body"><div class="fit">'+intro+covT+contractBody(settings.contractText||CONTRACT_DEFAULT)+form+'</div></div>'+p.foot+'</div>'}
 async function exportContract(q,btn){flush&&flush();
   if(typeof htmlToImage==='undefined'||!window.jspdf){toast('أداة التصدير لم تُحمّل. أعد فتح البرنامج ثم حاول مرة أخرى.');return}
