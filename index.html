@@ -147,6 +147,10 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
 /* preview */
 .pv-outer{overflow:hidden;border-radius:6px;box-shadow:0 6px 28px rgba(10,30,60,.18)}
 .pv-scale{transform-origin:top right;width:880px}
+.pv-scale>.sheet+.sheet{margin-top:28px}
+.pv-mode{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;font-weight:800;font-size:14px}
+.pv-mode button{border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:7px 14px;font-weight:800;color:inherit;font-family:inherit;cursor:pointer}
+.pv-mode button.on{background:var(--accent,#1d5797);border-color:var(--accent,#1d5797);color:#fff}
 .toast{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;max-width:calc(100% - 32px);text-align:center}
 .confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--danger-soft);border-radius:10px;padding:10px}
 .confirm span{flex:1;min-width:140px;font-weight:700;color:var(--danger)}
@@ -359,6 +363,7 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
 
 <!-- PREVIEW -->
 <main id="vPreview" class="wrap" hidden>
+  <div class="pv-mode" role="group" aria-label="محتوى الطباعة والتصدير"><span>الطباعة والتصدير:</span><button id="pmQ">العرض فقط</button><button id="pmC">العرض مع العقد</button></div>
   <div class="pv-outer" id="pvOuter"><div class="pv-scale" id="pvScale"></div></div>
 </main>
 
@@ -439,7 +444,6 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
   <button class="btn" id="toEdit">تعديل</button>
   <button class="btn primary" id="arcBtn">أرشفة وحفظ PDF</button>
   <button class="btn" id="doneBtn">تم التنفيذ</button>
-  <button class="btn" id="ctBtn">تصدير العقد</button>
   <button class="btn" id="prtBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>طباعة</button>
   <button class="btn primary" id="expPng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>صورة</button>
   <button class="btn primary" id="expPdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>PDF</button>
@@ -606,7 +610,7 @@ function termsHtml(q){const p=sheetParts({...q,items:[],notes:[],showStamp:false
     '<div class="sh-info'+(q.title?' t4':'')+'"><div class="sh-box wide"><div class="l">المشتري</div><div class="v">'+(esc(q.recipient)||'—')+'</div></div>'+(q.title?'<div class="sh-box ttl"><div class="l">عنوان المشروع</div><div class="v">'+esc(q.title)+'</div></div>':'')+
     '<div class="sh-box"><div class="l">ملحق بعرض السعر</div><div class="v num">'+(q.number?'# '+esc(toLatin(q.number)):'—')+'</div></div><div class="sh-box"><div class="l">تاريخ العرض</div><div class="v num">'+esc(fmtDate(q.date))+'</div></div></div>';
   const form='<div class="ct-form"><div class="ct-f">اسم الزبون:<span></span></div><div class="ct-f">التاريخ:<span></span></div>'+
-    '<div class="ct-f">توقيع الزبون:<span></span></div><div></div><div class="ct-stampbox"><div>ختم أو توقيع مخوّل الشركة</div></div></div>';
+    '<div class="ct-f">توقيع الزبون:<span></span></div><div></div><div class="ct-stampbox"><div>توقيع مخوّل الشركة</div></div></div>';
   return '<div class="sheet a4 one">'+p.head+'<div class="sh-body"><div class="fit">'+intro+covT+contractBody(settings.contractText||CONTRACT_DEFAULT)+form+'</div></div>'+p.foot+'</div>'}
 async function exportContract(q,btn){flush&&flush();
   if(typeof htmlToImage==='undefined'||!window.jspdf){toast('أداة التصدير لم تُحمّل. أعد فتح البرنامج ثم حاول مرة أخرى.');return}
@@ -695,8 +699,8 @@ function archiveAndSave(btn){flush();
   if(!cur.number){if(settings.autoNumber===false){toast('اكتب رقم العرض أولاً');show('edit');$('#eNum').focus();return}cur.number=takeNumber()}
   if(numberUsed(cur.number,cur.id)){toast('هذا الرقم مستخدم في عرض آخر. غيّره من شاشة التعديل.');return}
   cur.archived=true;cur.archivedAt=Date.now();cur.updatedAt=Date.now();persistQuote(JSON.parse(JSON.stringify(cur)));
-  $('#pvScale').innerHTML=onePageHtml(cur);refit();$('#arcBtn').hidden=true;$('#doneBtn').hidden=false;$('#barTitle').textContent='معاينة العرض '+toLatin(cur.number);
-  setTab('arc');toast('تمت الأرشفة برقم '+toLatin(cur.number));exportQuote(cur,'pdf',btn)}
+  $('#pvScale').innerHTML=pvHtml(cur);refit();$('#arcBtn').hidden=true;$('#doneBtn').hidden=false;$('#barTitle').textContent='معاينة العرض '+toLatin(cur.number);
+  setTab('arc');toast('تمت الأرشفة برقم '+toLatin(cur.number));withCt()?exportContract(cur,btn):exportQuote(cur,'pdf',btn)}
 function openQuote(id){cur=JSON.parse(JSON.stringify(quotes[id]));fillEditor();show('edit')}
 let saveT;
 function touch(){cur.updatedAt=Date.now();clearTimeout(saveT);$('#savedLbl').textContent='جارٍ الحفظ…';
@@ -771,9 +775,13 @@ $('#delYes').onclick=()=>{clearTimeout(saveT);saveT=null;removeQuote(cur.id);cur
 
 /* preview */
 function fitPreview(){const o=$('#pvOuter'),s=$('#pvScale');if(view!=='preview')return;const w=o.clientWidth;const k=Math.min(1,w/880);
-  s.style.transform='scale('+k+')';o.style.height=(s.firstChild.offsetHeight*k)+'px'}
-function refit(){const n=$('#pvScale').firstChild;if(n)fitOne(n);fitPreview()}
-$('#toPreview').onclick=()=>{flush();$('#pvScale').innerHTML=onePageHtml(cur);show('preview');$('#arcBtn').hidden=!!cur.archived;$('#doneBtn').hidden=!cur.archived;$('#doneBtn').textContent=cur.installId&&installs[cur.installId]?'✓ منفّذ: تعديل':'تم التنفيذ';refit();
+  s.style.transform='scale('+k+')';o.style.height=(s.offsetHeight*k)+'px'}
+function refit(){[...$('#pvScale').children].forEach(fitOne);fitPreview()}
+const withCt=()=>settings.withContract!==false;
+function pvHtml(q){setMode();return onePageHtml(q)+(withCt()?termsHtml(q):'')}
+function setMode(){$('#pmQ').classList.toggle('on',!withCt());$('#pmC').classList.toggle('on',withCt());$('#pmQ').setAttribute('aria-pressed',!withCt());$('#pmC').setAttribute('aria-pressed',withCt())}
+const pickMode=v=>{settings.withContract=v;persistSettings();if(cur){$('#pvScale').innerHTML=pvHtml(cur);refit();$('#pvScale').querySelectorAll('img').forEach(i=>i.addEventListener('load',refit))}};
+$('#toPreview').onclick=()=>{flush();$('#pvScale').innerHTML=pvHtml(cur);show('preview');$('#arcBtn').hidden=!!cur.archived;$('#doneBtn').hidden=!cur.archived;$('#doneBtn').textContent=cur.installId&&installs[cur.installId]?'✓ منفّذ: تعديل':'تم التنفيذ';refit();
   $('#pvScale').querySelectorAll('img').forEach(i=>i.addEventListener('load',refit));
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refit);setTimeout(refit,300)};
 window.addEventListener('resize',fitPreview);
@@ -827,7 +835,15 @@ async function exportQuote(q,kind,btn,mk,base,plainBase){mk=mk||onePageHtml;
   }catch(e){toast('تعذّر إنشاء الملف. حاول مرة أخرى.')}
   finally{btn.disabled=false;btn.innerHTML=label}
 }
-async function doExport(kind,btn){flush();return exportQuote(cur,kind,btn)}
+async function doExport(kind,btn){flush();if(kind==='pdf'&&withCt())return exportContract(cur,btn);return exportQuote(cur,kind,btn)}
+$('#pmQ').onclick=()=>pickMode(false);$('#pmC').onclick=()=>pickMode(true);
+async function printContract(q){flush();const a=$('#printArea');a.classList.add('multi');document.documentElement.classList.add('multi');
+  a.innerHTML=onePageHtml(q)+termsHtml(q);
+  await Promise.all([...a.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):0));
+  if(document.fonts&&document.fonts.ready)await document.fonts.ready;[...a.children].forEach(fitOne);
+  const done=()=>{a.classList.remove('multi');document.documentElement.classList.remove('multi')};
+  if(window.AndroidBridge&&window.AndroidBridge.print){window.AndroidBridge.print();setTimeout(done,8000);return}
+  printing=true;window.print();setTimeout(()=>{printing=false;done()},1500)}
 function fillPrint(q,mk){const a=$('#printArea');a.innerHTML=(mk||onePageHtml)(q);fitOne(a.firstChild);return a.firstChild}
 async function printQuote(q,mk){flush();const node=fillPrint(q,mk);
   await Promise.all([...node.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):0));
@@ -837,10 +853,9 @@ async function printQuote(q,mk){flush();const node=fillPrint(q,mk);
 let printing=false;
 window.addEventListener('beforeprint',()=>{if(!printing&&cur)fillPrint(cur)});
 window.addEventListener('afterprint',()=>{printing=false});
-$('#prtBtn').onclick=()=>printQuote(cur);
+$('#prtBtn').onclick=()=>withCt()?printContract(cur):printQuote(cur);
 $('#expPng').onclick=e=>doExport('png',e.currentTarget);
 $('#expPdf').onclick=e=>doExport('pdf',e.currentTarget);
-$('#ctBtn').onclick=e=>exportContract(cur,e.currentTarget);
 
 /* settings */
 function knockout(c){try{const g=c.getContext('2d');const d=g.getImageData(0,0,c.width,c.height);const p=d.data;
