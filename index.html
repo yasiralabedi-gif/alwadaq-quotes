@@ -103,6 +103,9 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
   body>*:not(#printArea){display:none!important}
   #printArea{position:static!important;left:auto!important;width:210mm!important;height:297mm!important;overflow:hidden!important;display:block!important}
   #printArea .sheet{zoom:.9;box-shadow:none}
+  html.multi,html.multi body{overflow:visible!important}
+  #printArea.multi{height:auto!important;overflow:visible!important}
+  #printArea.multi .sheet{break-after:page;page-break-after:always}#printArea.multi .sheet:last-child{break-after:auto;page-break-after:auto}
 }
 .qitem{background:transparent;border:0;border-radius:0;padding:12px 14px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;text-align:right;width:100%}
 .qitem:hover{background:var(--surface-2)}
@@ -246,6 +249,9 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
 .ct-art p{margin:2px 0 3px;font-size:14.5px;line-height:1.7}.ct-art ol{margin:2px 0;padding-right:22px}.ct-art li{font-size:14.5px;line-height:1.7;margin:1px 0}
 .ct-cov{margin-top:12px;border:1px solid #dbe4ef;border-radius:10px;overflow:hidden}.ct-cov table{width:100%;border-collapse:collapse;font-size:13.5px}
 .ct-cov th{background:var(--navy,#173a66);color:#fff;padding:6px 8px;font-weight:800;text-align:right}.ct-cov td{padding:5px 8px;border-top:1px solid #e6edf5}.ct-cov td.n{direction:ltr;text-align:center;white-space:nowrap}
+.ct-form{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px;margin-top:20px}.ct-f{display:flex;align-items:flex-end;gap:8px;font-size:15px;font-weight:800}
+.ct-f span{flex:1;border-bottom:1.5px dotted #6b7a90;min-height:26px;padding:0 6px;font-weight:700;color:#16243a}
+.ct-stampbox{grid-column:1/-1;display:flex;justify-content:flex-end}.ct-stampbox div{width:170px;height:120px;border:1.5px dashed #9db5d3;border-radius:12px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font-size:14px;font-weight:800;color:#6b7a90}
 .ct-end{margin-top:12px;font-size:15px;font-weight:800}
 .ct-sign{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:22px}.ct-sign div{border-top:1.5px dashed #9db5d3;padding-top:6px;text-align:center;font-size:14px;font-weight:800;color:#44546a}
 .sh-seal{position:absolute;bottom:6px;width:150px;height:150px;object-fit:contain;mix-blend-mode:multiply;opacity:.9;z-index:3;pointer-events:none}
@@ -433,6 +439,7 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
   <button class="btn" id="toEdit">تعديل</button>
   <button class="btn primary" id="arcBtn">أرشفة وحفظ PDF</button>
   <button class="btn" id="doneBtn">تم التنفيذ</button>
+  <button class="btn" id="ctBtn">تصدير العقد</button>
   <button class="btn" id="prtBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>طباعة</button>
   <button class="btn primary" id="expPng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>صورة</button>
   <button class="btn primary" id="expPdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>PDF</button>
@@ -591,6 +598,33 @@ function contractHtml(r){const q={recipient:r.customer,title:r.title,number:r.nu
     '<div class="sh-box"><div class="l">رقم العرض</div><div class="v num">'+(r.number?'# '+esc(toLatin(r.number)):'—')+'</div></div><div class="sh-box"><div class="l">تاريخ التنصيب</div><div class="v num">'+esc(fmtDate(r.date))+'</div></div></div>';
   const sign='<div class="ct-sign"><div>توقيع المشتري</div><div></div><div>ختم الشركة</div></div>';
   return '<div class="sheet a4 one">'+p.head+'<div class="sh-body"><div class="fit">'+intro+covT+contractBody(s.contractText||CONTRACT_DEFAULT)+sign+'</div>'+(s.stamp?'<img class="sh-seal pos-'+(s.stampPos==='right'||!s.stampPos?'left':s.stampPos)+'" src="'+esc(stampSrc(s))+'" alt="">':'')+'</div>'+p.foot+'</div>'}
+function termsHtml(q){const p=sheetParts({...q,items:[],notes:[],showStamp:false});const r=q.installId&&installs[q.installId];
+  const cov=r?r.items.filter(i=>i.on&&wMonths(i)):[];
+  const covT=cov.length?'<div class="ct-cov"><table><thead><tr><th>المواد المشمولة بالضمان</th><th>مدة الضمان</th><th>من</th><th>إلى</th></tr></thead><tbody>'+cov.map(i=>{const m=wMonths(i);
+    return '<tr><td>'+esc([i.desc,i.type,i.size].filter(Boolean).join(' · '))+'</td><td style="white-space:nowrap">'+(m%12===0?(m/12)+' سنة':m+' شهر')+'</td><td class="n">'+esc(fmtDate(r.date))+'</td><td class="n">'+esc(fmtDate(wEnd(r,i)))+'</td></tr>'}).join('')+'</tbody></table></div>':'';
+  const intro='<div class="sh-title"><div class="ar">عقد الضمان</div><div class="en">WARRANTY</div></div>'+(typeName(q.sysType)?'<div class="sh-type">نوع المنظومة: '+esc(typeName(q.sysType))+'</div>':'')+
+    '<div class="sh-info'+(q.title?' t4':'')+'"><div class="sh-box wide"><div class="l">المشتري</div><div class="v">'+(esc(q.recipient)||'—')+'</div></div>'+(q.title?'<div class="sh-box ttl"><div class="l">عنوان المشروع</div><div class="v">'+esc(q.title)+'</div></div>':'')+
+    '<div class="sh-box"><div class="l">ملحق بعرض السعر</div><div class="v num">'+(q.number?'# '+esc(toLatin(q.number)):'—')+'</div></div><div class="sh-box"><div class="l">تاريخ العرض</div><div class="v num">'+esc(fmtDate(q.date))+'</div></div></div>';
+  const form='<div class="ct-form"><div class="ct-f">اسم الزبون:<span>'+esc(q.recipient||'')+'</span></div><div class="ct-f">التاريخ:<span></span></div>'+
+    '<div class="ct-f">توقيع الزبون:<span></span></div><div class="ct-f">اسم المخوّل عن الشركة:<span></span></div><div class="ct-stampbox"><div>ختم الشركة</div></div></div>';
+  return '<div class="sheet a4 one">'+p.head+'<div class="sh-body"><div class="fit">'+intro+covT+contractBody(settings.contractText||CONTRACT_DEFAULT)+form+'</div></div>'+p.foot+'</div>'}
+async function exportContract(q,btn){flush&&flush();
+  if(typeof htmlToImage==='undefined'||!window.jspdf){toast('أداة التصدير لم تُحمّل. أعد فتح البرنامج ثم حاول مرة أخرى.');return}
+  const base='عقد-'+toLatin(q.number||'')+(q.recipient?'-'+q.recipient.replace(/[\\/:*?"<>|]+/g,' ').trim():'');
+  let handle=null;
+  if(!window.AndroidBridge&&!dl&&window.showSaveFilePicker){try{handle=await window.showSaveFilePicker({suggestedName:base+'.pdf',types:[{description:'ملف PDF',accept:{'application/pdf':['.pdf']}}]})}catch(e){if(e&&e.name==='AbortError')return;handle=null}}
+  const label=btn.innerHTML;btn.disabled=true;btn.textContent='جارٍ التجهيز…';
+  try{const box=$('#offSheet');const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
+    for(const [i,mk] of [onePageHtml,termsHtml].entries()){box.innerHTML=mk(q);const node=box.firstChild;
+      await Promise.all([...node.querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):0));
+      if(document.fonts&&document.fonts.ready)await document.fonts.ready;fitOne(node);
+      if(i)pdf.addPage();pdf.addImage(await renderPng(node),'PNG',0,0,210,297,undefined,'FAST')}
+    box.innerHTML='';const blob=pdf.output('blob');
+    if(handle){const w=await handle.createWritable();await w.write(blob);await w.close();toast('تم الحفظ: '+handle.name);return}
+    const r=await deliver(base+'.pdf',blob,'Alwadaq-Contract-'+toLatin(q.number||'').replace(/[^0-9A-Za-z_-]/g,'')+'.pdf');
+    if(r==='saved')toast('تم حفظ العقد');else if(r==='fail')toast('تعذّر حفظ الملف على هذا الجهاز.');
+  }catch(e){toast('تعذّر إنشاء العقد. حاول مرة أخرى.')}
+  finally{btn.disabled=false;btn.innerHTML=label}}
 function fitOne(node){const body=node.querySelector('.sh-body'),fit=node.querySelector('.fit');if(!body||!fit)return;
   fit.style.transform='';fit.style.width='';
   const cs=getComputedStyle(body);const avail=body.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
@@ -642,8 +676,8 @@ function renderList(){
     b.innerHTML='<span class="qnum">'+(q.number?'# '+esc(toLatin(q.number)):'مسودة')+'</span><span class="qmeta"><b>'+(esc(q.recipient)||'بدون اسم')+'</b>'+(q.title?'<span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(q.title)+'</span>':'')+'<span>'+esc(fmtDate(q.date))+' · '+n+' مواد'+(typeName(q.sysType)?' · '+esc(typeName(q.sysType)):'')+'</span></span><span class="qtotal">'+esc(fmtTotal(q.total))+'</span>';
     b.onclick=()=>openQuote(q.id);row.appendChild(b);
     const acts=document.createElement('div');acts.className='qacts';
-    acts.innerHTML='<button data-k="pdf">'+ICON_PDF+'PDF</button><button data-k="png">'+ICON_IMG+'صورة</button><button data-k="print">'+ICON_PRINT+'طباعة</button>'+(q.archived?'<button data-k="done">'+(q.installId&&installs[q.installId]?'✓ منفّذ':'تم التنفيذ')+'</button>':'');
-    acts.querySelectorAll('button').forEach(x=>x.onclick=()=>x.dataset.k==='print'?printQuote(q):x.dataset.k==='done'?startInstall(q):exportQuote(q,x.dataset.k,x));
+    acts.innerHTML='<button data-k="pdf">'+ICON_PDF+'PDF</button><button data-k="png">'+ICON_IMG+'صورة</button><button data-k="print">'+ICON_PRINT+'طباعة</button><button data-k="ct">العقد</button>'+(q.archived?'<button data-k="done">'+(q.installId&&installs[q.installId]?'✓ منفّذ':'تم التنفيذ')+'</button>':'');
+    acts.querySelectorAll('button').forEach(x=>x.onclick=()=>x.dataset.k==='print'?printQuote(q):x.dataset.k==='ct'?exportContract(q,x):x.dataset.k==='done'?startInstall(q):exportQuote(q,x.dataset.k,x));
     row.appendChild(acts);box.appendChild(row)}
 }
 function newQuote(){const box=$('#typeList');box.innerHTML='';
@@ -806,6 +840,7 @@ window.addEventListener('afterprint',()=>{printing=false});
 $('#prtBtn').onclick=()=>printQuote(cur);
 $('#expPng').onclick=e=>doExport('png',e.currentTarget);
 $('#expPdf').onclick=e=>doExport('pdf',e.currentTarget);
+$('#ctBtn').onclick=e=>exportContract(cur,e.currentTarget);
 
 /* settings */
 function knockout(c){try{const g=c.getContext('2d');const d=g.getImageData(0,0,c.width,c.height);const p=d.data;
