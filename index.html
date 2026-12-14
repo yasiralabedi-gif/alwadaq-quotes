@@ -638,7 +638,11 @@ async function loadDesign(W,q){W.designerSetState(q.design||null,q.number?'# '+t
   try{const d=W.document;const c=d.getElementById('coCust'),st=d.getElementById('coSite');
     if(c&&!(q.design&&q.design.v&&q.design.v.coCust)){c.value=q.recipient||'';}if(st&&!(q.design&&q.design.v&&q.design.v.coSite)&&q.title){st.value=q.title}}catch(e){}
   await new Promise(r=>setTimeout(r,400))}
-async function designPages(q){const W=await ensureDesigner();if(!W){toast('تعذّر فتح برنامج تصميم الألواح.');return []}
+const dzCache={};
+async function designPages(q){const key=JSON.stringify([q.design,dzMode(),q.number,q.recipient,q.title]);if(dzCache[q.id]&&dzCache[q.id].key===key)return dzCache[q.id].pages;
+  if(dzCache[q.id]&&dzCache[q.id].busy&&dzCache[q.id].key===key)return dzCache[q.id].busy;
+  const busy=designPages0(q);dzCache[q.id]={key,busy};const pages=await busy;if(pages.length)dzCache[q.id]={key,pages};else delete dzCache[q.id];return pages}
+async function designPages0(q){const W=await ensureDesigner();if(!W){toast('تعذّر فتح برنامج تصميم الألواح.');return []}
   await loadDesign(W,q);
   if(!W.designerHasPanels()){toast('التصميم المحفوظ لا يحتوي على ألواح.');return []}
   try{return (await W.designerReportPages(dzMode()!=='tech'))||[]}catch(e){toast('تعذّر تجهيز صفحات التصميم.');return []}}
@@ -650,7 +654,7 @@ async function exportContract(q,btn){flush&&flush();
   const label=btn.innerHTML;btn.disabled=true;btn.textContent='جارٍ التجهيز…';
   try{const box=$('#offSheet');const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
     const dz=withDz(q)?await designPages(q):[];let i=0;
-    const seq=[onePageHtml,...dz,...(withCt()?[termsHtml]:[])];
+    const seq=[onePageHtml,...(withCt()?[termsHtml]:[]),...dz];
     for(const mk of seq){if(i++)pdf.addPage();
       if(typeof mk==='string'){pdf.addImage(mk,'JPEG',0,0,210,297,undefined,'FAST');continue}
       box.innerHTML=mk(q);const node=box.firstChild;
@@ -733,7 +737,7 @@ function archiveAndSave(btn){flush();
   if(!cur.number){if(settings.autoNumber===false){toast('اكتب رقم العرض أولاً');show('edit');$('#eNum').focus();return}cur.number=takeNumber()}
   if(numberUsed(cur.number,cur.id)){toast('هذا الرقم مستخدم في عرض آخر. غيّره من شاشة التعديل.');return}
   cur.archived=true;cur.archivedAt=Date.now();cur.updatedAt=Date.now();persistQuote(JSON.parse(JSON.stringify(cur)));
-  $('#pvScale').innerHTML=pvHtml(cur);refit();$('#arcBtn').hidden=true;$('#doneBtn').hidden=false;$('#barTitle').textContent='معاينة العرض '+toLatin(cur.number);
+  $('#pvScale').innerHTML=pvHtml(cur);setTimeout(pvDz,0);refit();$('#arcBtn').hidden=true;$('#doneBtn').hidden=false;$('#barTitle').textContent='معاينة العرض '+toLatin(cur.number);
   setTab('arc');toast('تمت الأرشفة برقم '+toLatin(cur.number));(withCt()||withDz(cur))?exportContract(cur,btn):exportQuote(cur,'pdf',btn)}
 function dzUI(){$('#dzBox').hidden=!window.HAS_DESIGN;if(!cur)return;$('#eHasDz').checked=!!cur.hasDesign;$('#dzOpen').hidden=!cur.hasDesign;
   $('#dzOpen').textContent=cur.design?'تعديل تصميم الألواح لهذا العرض':'فتح تصميم الألواح لهذا العرض';
@@ -822,14 +826,20 @@ $('#delYes').onclick=()=>{clearTimeout(saveT);saveT=null;removeQuote(cur.id);cur
 /* preview */
 function fitPreview(){const o=$('#pvOuter'),s=$('#pvScale');if(view!=='preview')return;const w=o.clientWidth;const k=Math.min(1,w/880);
   s.style.transform='scale('+k+')';o.style.height=(s.offsetHeight*k)+'px'}
-function refit(){[...$('#pvScale').children].forEach(fitOne);fitPreview()}
+function refit(){[...$('#pvScale').children].filter(n=>!n.classList.contains('dzp')).forEach(fitOne);fitPreview()}
+const dzSheets=dz=>dz.map(u=>'<div class="sheet a4 dzp"><img src="'+u+'" alt="صفحة تصميم الألواح" style="width:100%;height:100%;display:block;object-fit:fill"></div>').join('');
+let pvTok=0;
+async function pvDz(){const t=++pvTok;if(!withDz(cur))return;const box=$('#pvScale');
+  const ph=document.createElement('div');ph.className='sheet a4 dzp';ph.innerHTML='<div style="margin:auto;font-size:26px;font-weight:800;color:#6b7a90">جارٍ تجهيز صفحات تصميم الألواح…</div>';ph.style.alignItems='center';ph.style.justifyContent='center';box.appendChild(ph);fitPreview();
+  const dz=await designPages(cur);if(t!==pvTok||view!=='preview'){ph.remove();return}
+  ph.remove();box.insertAdjacentHTML('beforeend',dzSheets(dz));box.querySelectorAll('.dzp img').forEach(i=>i.addEventListener('load',fitPreview));fitPreview()}
 const withCt=()=>settings.withContract!==false;
 const dzMode=()=>settings.designMode==='tech'?'tech':'client';
 const withDz=q=>!!(window.HAS_DESIGN&&(q||cur)&&(q||cur).hasDesign&&(q||cur).design&&settings.designMode!=='');
 function pvHtml(q){setMode();return onePageHtml(q)+(withCt()?termsHtml(q):'')}
-function setMode(){$('#pmSum').textContent='ملف PDF والطباعة: العرض'+(withDz()?(dzMode()==='tech'?' + التصميم الفني':' + تصميم الزبون'):'')+(withCt()?' + العقد':'');$('#pmDz').hidden=!(window.HAS_DESIGN&&cur&&cur.hasDesign&&cur.design);$('#pmDz').querySelectorAll('button').forEach(b=>{const on=settings.designMode===''?b.dataset.dz==='':b.dataset.dz===dzMode();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('#pmQ').classList.toggle('on',!withCt());$('#pmC').classList.toggle('on',withCt());$('#pmQ').setAttribute('aria-pressed',!withCt());$('#pmC').setAttribute('aria-pressed',withCt())}
-const pickMode=v=>{settings.withContract=v;persistSettings();setMode();if(cur){$('#pvScale').innerHTML=pvHtml(cur);refit();$('#pvScale').querySelectorAll('img').forEach(i=>i.addEventListener('load',refit))}};
-$('#toPreview').onclick=()=>{flush();$('#pvScale').innerHTML=pvHtml(cur);show('preview');$('#arcBtn').hidden=!!cur.archived;$('#doneBtn').hidden=!cur.archived;$('#doneBtn').textContent=cur.installId&&installs[cur.installId]?'✓ منفّذ: تعديل':'تم التنفيذ';refit();
+function setMode(){$('#pmSum').textContent='المعاينة والحفظ والطباعة: العرض'+(withCt()?' + العقد':'')+(withDz()?(dzMode()==='tech'?' + التصميم الفني':' + تصميم الزبون'):'');$('#pmDz').hidden=!(window.HAS_DESIGN&&cur&&cur.hasDesign&&cur.design);$('#pmDz').querySelectorAll('button').forEach(b=>{const on=settings.designMode===''?b.dataset.dz==='':b.dataset.dz===dzMode();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('#pmQ').classList.toggle('on',!withCt());$('#pmC').classList.toggle('on',withCt());$('#pmQ').setAttribute('aria-pressed',!withCt());$('#pmC').setAttribute('aria-pressed',withCt())}
+const pickMode=(v,dzm)=>{if(dzm!==undefined)settings.designMode=dzm;settings.withContract=v;persistSettings();setMode();if(cur){$('#pvScale').innerHTML=pvHtml(cur);setTimeout(pvDz,0);refit();$('#pvScale').querySelectorAll('img').forEach(i=>i.addEventListener('load',refit))}};
+$('#toPreview').onclick=()=>{flush();$('#pvScale').innerHTML=pvHtml(cur);setTimeout(pvDz,0);show('preview');$('#arcBtn').hidden=!!cur.archived;$('#doneBtn').hidden=!cur.archived;$('#doneBtn').textContent=cur.installId&&installs[cur.installId]?'✓ منفّذ: تعديل':'تم التنفيذ';refit();
   $('#pvScale').querySelectorAll('img').forEach(i=>i.addEventListener('load',refit));
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refit);setTimeout(refit,300)};
 window.addEventListener('resize',fitPreview);
@@ -884,11 +894,11 @@ async function exportQuote(q,kind,btn,mk,base,plainBase){mk=mk||onePageHtml;
   finally{btn.disabled=false;btn.innerHTML=label}
 }
 async function doExport(kind,btn){flush();if(kind==='pdf'&&(withCt()||withDz(cur)))return exportContract(cur,btn);return exportQuote(cur,kind,btn)}
-$('#pmDz').querySelectorAll('button').forEach(b=>b.onclick=()=>{settings.designMode=b.dataset.dz;persistSettings();setMode();});
+$('#pmDz').querySelectorAll('button').forEach(b=>b.onclick=()=>pickMode(withCt(),b.dataset.dz));
 $('#pmQ').onclick=()=>pickMode(false);$('#pmC').onclick=()=>pickMode(true);
 async function printContract(q){flush();const a=$('#printArea');a.classList.add('multi');document.documentElement.classList.add('multi');
   const dz=withDz(q)?await designPages(q):[];
-  a.innerHTML=onePageHtml(q)+dz.map(u=>'<div class="sheet a4 dzp"><img src="'+u+'" alt="" style="width:100%;height:100%;display:block"></div>').join('')+(withCt()?termsHtml(q):'');
+  a.innerHTML=onePageHtml(q)+(withCt()?termsHtml(q):'')+dzSheets(dz);
   await Promise.all([...a.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):0));
   if(document.fonts&&document.fonts.ready)await document.fonts.ready;[...a.children].filter(n=>!n.classList.contains('dzp')).forEach(fitOne);
   const done=()=>{a.classList.remove('multi');document.documentElement.classList.remove('multi')};
