@@ -241,6 +241,13 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
 .sheet.one .sh-addr{margin-top:10px;font-size:13px}
 .sheet.one .fit{transform-origin:top right}
 .sheet.one .sh-body{position:relative}
+.ct-intro{margin-top:14px;font-size:15px;line-height:1.75}
+.ct-art{margin-top:12px}.ct-art h4{margin:0 0 4px;font-size:16.5px;font-weight:900;color:var(--navy,#173a66);border-right:4px solid var(--blue);padding-right:9px;line-height:1.3}
+.ct-art p{margin:2px 0 3px;font-size:14.5px;line-height:1.7}.ct-art ol{margin:2px 0;padding-right:22px}.ct-art li{font-size:14.5px;line-height:1.7;margin:1px 0}
+.ct-cov{margin-top:12px;border:1px solid #dbe4ef;border-radius:10px;overflow:hidden}.ct-cov table{width:100%;border-collapse:collapse;font-size:13.5px}
+.ct-cov th{background:var(--navy,#173a66);color:#fff;padding:6px 8px;font-weight:800;text-align:right}.ct-cov td{padding:5px 8px;border-top:1px solid #e6edf5}.ct-cov td.n{direction:ltr;text-align:center;white-space:nowrap}
+.ct-end{margin-top:12px;font-size:15px;font-weight:800}
+.ct-sign{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:22px}.ct-sign div{border-top:1.5px dashed #9db5d3;padding-top:6px;text-align:center;font-size:14px;font-weight:800;color:#44546a}
 .sh-seal{position:absolute;bottom:6px;width:150px;height:150px;object-fit:contain;mix-blend-mode:multiply;opacity:.9;z-index:3;pointer-events:none}
 .sh-seal.pos-right{right:70px;transform:rotate(-6deg)}
 .sh-seal.pos-left{left:70px;transform:rotate(-6deg)}
@@ -384,6 +391,12 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
     <h2>الملاحظات الافتراضية <small>تُضاف لكل عرض جديد</small></h2>
     <div id="sNotes" style="display:grid;gap:8px"></div>
     <button class="btn" id="addSNote">إضافة ملاحظة</button>
+  </section>
+  <section class="card">
+    <h2>نص عقد الضمان</h2>
+    <p class="hint">السطر الذي يبدأ بـ # عنوان مادة، و - بند مرقّم، و = سطر ختامي.</p>
+    <textarea class="inp" id="sContract" rows="12" style="font-size:13px;line-height:1.6" aria-label="نص عقد الضمان"></textarea>
+    <button class="btn" id="sContractReset">إرجاع النص الأصلي</button>
   </section>
   <section class="card">
     <h2>نماذج أنواع المنظومات</h2>
@@ -560,6 +573,24 @@ function sheetHtml(q){const p=sheetParts(q);
   return '<div class="sheet">'+p.head+'<div class="sh-body">'+p.intro+p.table(p.items.map((_,i)=>i))+p.total+(p.notes.length?p.notesBlock(p.notes.map((_,i)=>i),true):'')+p.stamp+'</div>'+p.foot+'</div>'}
 function onePageHtml(q){const p=sheetParts(q);
   return '<div class="sheet a4 one">'+p.head+'<div class="sh-body"><div class="fit">'+p.intro+p.table(p.items.map((_,i)=>i))+p.total+(p.notes.length?p.notesBlock(p.notes.map((_,i)=>i),true):'')+p.stamp+'</div>'+p.seal+'</div>'+p.foot+'</div>'}
+const CONTRACT_DEFAULT='بموجب هذا العقد، تلتزم الشركة بتقديم الضمان المحدد أدناه للمشتري وفق الشروط والأحكام التالية:\n# المادة (1): شروط سريان الضمان\n- يشترط لسريان الضمان أن يتم تركيب المنظومة في مكان لا تتجاوز درجة حرارته 30 درجة مئوية، وبخلاف ذلك يُعتبر الضمان لاغيًا.\n- يقتصر الضمان على الألواح الشمسية، جهاز العاكس (الإنفرتر)، والبطارية فقط، ولا يشمل أي مواد أو تجهيزات كهربائية أخرى أو الأسلاك.\n# المادة (2): مدة وتوقيت خدمات الصيانة\n- تُقدم خدمات الصيانة ضمن فترة الضمان خلال أوقات الدوام الرسمي للشركة، من الساعة 10:00 صباحًا ولغاية 9:00 مساءً، عدا يوم الجمعة حيث تعتبر عطلة رسمية.\n- أي طلب صيانة خارج هذه الأوقات يخضع لرسوم إضافية حسب تسعيرة الشركة المعتمدة.\n# المادة (3): حالات إلغاء الضمان\nيلغى الضمان فورًا ودون الحاجة إلى إشعار مسبق في الحالات التالية:\n- حدوث أعطال ناجمة عن خلل أو مشاكل كهربائية في موقع تركيب المنظومة.\n- وقوع كوارث طبيعية أو حرائق أو أي أضرار ناتجة عن عوامل خارجية في موقع التركيب.\n- عدم التزام العميل بتنظيف الألواح الشمسية وجهاز العاكس (الإنفرتر) مرة واحدة شهريًا على الأقل.\n- قيام العميل أو أي طرف آخر بتغيير إعدادات المنظومة أو العبث بها دون موافقة خطية مسبقة من الشركة.\n# المادة (4): أحكام عامة\n- الضمان لا يغطي الأضرار الناتجة عن سوء الاستخدام أو الإهمال.\n- يحق للشركة إجراء فحص ميداني قبل الموافقة على أي مطالبة بالضمان.\n- يعتبر هذا الضمان غير قابل للتحويل أو التنازل لأي طرف آخر دون موافقة الشركة.\n= حُرر هذا العقد ووقع من قبل الطرفين دليلاً على الموافقة والالتزام بما ورد فيه.';
+function contractBody(txt){let h='',inArt=false,inList=false;const close=()=>{if(inList){h+='</ol>';inList=false}};
+  for(const raw of String(txt||'').split('\n')){const l=raw.trim();if(!l)continue;
+    if(l[0]==='#'){close();if(inArt)h+='</div>';h+='<div class="ct-art"><h4>'+esc(l.slice(1).trim())+'</h4>';inArt=true}
+    else if(l[0]==='-'){if(!inList){h+='<ol>';inList=true}h+='<li>'+esc(l.slice(1).trim())+'</li>'}
+    else if(l[0]==='='){close();if(inArt){h+='</div>';inArt=false}h+='<div class="ct-end">'+esc(l.slice(1).trim())+'</div>'}
+    else{close();h+=inArt?'<p>'+esc(l)+'</p>':'<div class="ct-intro">'+esc(l)+'</div>'}}
+  close();if(inArt)h+='</div>';return h}
+function contractHtml(r){const q={recipient:r.customer,title:r.title,number:r.number,date:r.date,sysType:r.sysType,items:[],notes:[],showStamp:true};
+  const p=sheetParts(q);const s=settings;
+  const cov=r.items.filter(i=>i.on&&wMonths(i));
+  const covT=cov.length?'<div class="ct-cov"><table><thead><tr><th>المواد المشمولة بالضمان</th><th>مدة الضمان</th><th>من</th><th>إلى</th></tr></thead><tbody>'+cov.map(i=>{const m=wMonths(i);
+    return '<tr><td>'+esc([i.desc,i.type,i.size].filter(Boolean).join(' · '))+'</td><td style="white-space:nowrap">'+(m%12===0?(m/12)+' سنة':m+' شهر')+'</td><td class="n">'+esc(fmtDate(r.date))+'</td><td class="n">'+esc(fmtDate(wEnd(r,i)))+'</td></tr>'}).join('')+'</tbody></table></div>':'';
+  const intro='<div class="sh-title"><div class="ar">عقد الضمان</div><div class="en">WARRANTY</div></div>'+(typeName(r.sysType)?'<div class="sh-type">نوع المنظومة: '+esc(typeName(r.sysType))+'</div>':'')+
+    '<div class="sh-info'+(r.title?' t4':'')+'"><div class="sh-box wide"><div class="l">اسم المشتري</div><div class="v">'+(esc(r.customer)||'—')+'</div></div>'+(r.title?'<div class="sh-box ttl"><div class="l">عنوان المشروع</div><div class="v">'+esc(r.title)+'</div></div>':'')+
+    '<div class="sh-box"><div class="l">رقم العرض</div><div class="v num">'+(r.number?'# '+esc(toLatin(r.number)):'—')+'</div></div><div class="sh-box"><div class="l">تاريخ التنصيب</div><div class="v num">'+esc(fmtDate(r.date))+'</div></div></div>';
+  const sign='<div class="ct-sign"><div>توقيع المشتري</div><div></div><div>ختم الشركة</div></div>';
+  return '<div class="sheet a4 one">'+p.head+'<div class="sh-body"><div class="fit">'+intro+covT+contractBody(s.contractText||CONTRACT_DEFAULT)+sign+'</div>'+(s.stamp?'<img class="sh-seal pos-'+(s.stampPos==='right'||!s.stampPos?'left':s.stampPos)+'" src="'+esc(stampSrc(s))+'" alt="">':'')+'</div>'+p.foot+'</div>'}
 function fitOne(node){const body=node.querySelector('.sh-body'),fit=node.querySelector('.fit');if(!body||!fit)return;
   fit.style.transform='';fit.style.width='';
   const cs=getComputedStyle(body);const avail=body.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
@@ -737,24 +768,24 @@ async function deliver(filename,blob,plain){
 async function a4Pdf(png){
   const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
   pdf.addImage(png,'PNG',0,0,210,297,undefined,'FAST');return pdf}
-async function exportQuote(q,kind,btn){
+async function exportQuote(q,kind,btn,mk,base,plainBase){mk=mk||onePageHtml;
   if(typeof htmlToImage==='undefined'||(kind==='pdf'&&!window.jspdf)){toast('أداة التصدير لم تُحمّل. أعد فتح البرنامج ثم حاول مرة أخرى.');return}
   let handle=null;
   if(!window.AndroidBridge&&!dl&&window.showSaveFilePicker){
-    try{handle=await window.showSaveFilePicker({suggestedName:fileBase(q)+(kind==='png'?'.png':'.pdf'),
+    try{handle=await window.showSaveFilePicker({suggestedName:(base||fileBase(q))+(kind==='png'?'.png':'.pdf'),
       types:[kind==='png'?{description:'صورة PNG',accept:{'image/png':['.png']}}:{description:'ملف PDF',accept:{'application/pdf':['.pdf']}}]})}
     catch(e){if(e&&e.name==='AbortError')return;handle=null}}
   const label=btn.innerHTML;btn.disabled=true;btn.textContent='جارٍ التجهيز…';
   try{
-    const box=$('#offSheet');box.innerHTML=onePageHtml(q);const node=box.firstChild;
+    const box=$('#offSheet');box.innerHTML=mk(q);const node=box.firstChild;
     await Promise.all([...node.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):0));
     if(document.fonts&&document.fonts.ready)await document.fonts.ready;
     fitOne(node);
     let blob,name;
-    if(kind==='png'){const png=await renderPng(node);blob=dataUrlToBlob(png);name=fileBase(q)+'.png'}
-    else{const pdf=await a4Pdf(await renderPng(node));blob=pdf.output('blob');name=fileBase(q)+'.pdf'}
+    if(kind==='png'){const png=await renderPng(node);blob=dataUrlToBlob(png);name=(base||fileBase(q))+'.png'}
+    else{const pdf=await a4Pdf(await renderPng(node));blob=pdf.output('blob');name=(base||fileBase(q))+'.pdf'}
     box.innerHTML='';
-    const plain='Alwadaq-Quote-'+toLatin(q.number).replace(/[^0-9A-Za-z_-]/g,'')+(kind==='png'?'.png':'.pdf');
+    const plain=(plainBase||'Alwadaq-Quote-')+toLatin(q.number).replace(/[^0-9A-Za-z_-]/g,'')+(kind==='png'?'.png':'.pdf');
     if(handle){const w=await handle.createWritable();await w.write(blob);await w.close();toast('تم الحفظ: '+handle.name);return}
     const r=await deliver(name,blob,plain);
     if(r==='saved')toast(kind==='png'?'تم حفظ الصورة':'تم حفظ ملف PDF');
@@ -763,8 +794,8 @@ async function exportQuote(q,kind,btn){
   finally{btn.disabled=false;btn.innerHTML=label}
 }
 async function doExport(kind,btn){flush();return exportQuote(cur,kind,btn)}
-function fillPrint(q){const a=$('#printArea');a.innerHTML=onePageHtml(q);fitOne(a.firstChild);return a.firstChild}
-async function printQuote(q){flush();const node=fillPrint(q);
+function fillPrint(q,mk){const a=$('#printArea');a.innerHTML=(mk||onePageHtml)(q);fitOne(a.firstChild);return a.firstChild}
+async function printQuote(q,mk){flush();const node=fillPrint(q,mk);
   await Promise.all([...node.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):0));
   if(document.fonts&&document.fonts.ready)await document.fonts.ready;fitOne(node);
   if(window.AndroidBridge&&window.AndroidBridge.print){window.AndroidBridge.print();return}
@@ -786,7 +817,7 @@ function renderTpls(){const box=$('#tplList');box.innerHTML='';
   TYPES.forEach(t=>{const has=settings.templates&&settings.templates[t.id];const r=document.createElement('div');r.className='note-row';r.style.gridTemplateColumns='1fr auto';
     r.innerHTML='<div><b>'+esc(typeName(t.id))+'</b><div class="hint">'+(has?'نموذج محفوظ ('+(has.items||[]).length+' مواد)':'لا يوجد نموذج')+'</div></div>'+(has?'<button class="btn ghost">حذف النموذج</button>':'');
     const d=r.querySelector('button');if(d)d.onclick=()=>{delete settings.templates[t.id];persistSettings();renderTpls()};box.appendChild(r)})}
-function renderSettings(){renderTpls();$('#sStampPos').value=settings.stampPos||'right';
+function renderSettings(){$('#sContract').value=settings.contractText||CONTRACT_DEFAULT;renderTpls();$('#sStampPos').value=settings.stampPos||'right';
   const s=settings;$('#sName').value=s.companyName;$('#sSub').value=s.companySub;$('#sLat').value=s.latinName;$('#sAddr').value=s.address;$('#sAuto').checked=s.autoNumber!==false;$('#sNext').value=nextNumber();$('#sNext').disabled=s.autoNumber===false;$('#sWm').checked=!!s.watermark;$('#sLogoW').checked=s.logoWhite!==false;$('#logoThumb').classList.toggle('whiten',!!s.logo&&s.logoWhite!==false);
   $('#logoThumb').innerHTML='<img src="'+esc(s.logo||IMG_LOGO)+'" alt="">';
   $('#stampThumb').innerHTML=s.stamp?'<img src="'+esc(stampSrc(s))+'" alt="">':'<span class="hint">لا يوجد</span>';
@@ -805,6 +836,8 @@ $('#sStampPos').addEventListener('change',e=>{settings.stampPos=e.target.value;p
 $('#sWm').addEventListener('change',e=>{settings.watermark=e.target.checked;persistSettings()});
 $('#sLogoW').addEventListener('change',e=>{settings.logoWhite=e.target.checked;persistSettings();renderSettings()});
 $('#addContact').onclick=()=>{settings.contacts.push({name:'',phone:''});renderSettings();persistSettings()};
+$('#sContract').addEventListener('input',e=>{settings.contractText=e.target.value;persistSettings()});
+$('#sContractReset').onclick=()=>{settings.contractText='';persistSettings();renderSettings()};
 $('#addSNote').onclick=()=>{settings.defaultNotes.push({text:'',hl:false});renderSettings();persistSettings()};
 $('#logoFile').onchange=e=>{const f=e.target.files[0];if(f)readImage(f,420,u=>{settings.logo=u;persistSettings();renderSettings()});e.target.value=''};
 $('#logoReset').onclick=()=>{settings.logo=null;persistSettings();renderSettings()};
@@ -870,7 +903,10 @@ function renderInstalls(term){
   for(const r of arr){const st=sysStatus(r);const c=document.createElement('div');c.className='qrow inst'+(r.cancelled?' cancelled':'');
     const lines=r.items.filter(i=>i.on).map(i=>{const e=wEnd(r,i);return '<li><b>'+esc(i.desc||'—')+'</b>'+(i.supplier?' · '+esc(i.supplier):'')+' · '+(e?'الضمان حتى '+esc(fmtDate(e))+(!r.cancelled&&e<today()?' <span style="color:#b45309">(منتهي)</span>':''):'بدون مدة ضمان')+'</li>'}).join('');
     c.innerHTML='<div class="inst-h"><span class="qnum">'+(r.number?'# '+esc(toLatin(r.number)):'—')+'</span><div class="qmeta"><b>'+esc(r.customer||'بدون اسم')+'</b><span>تنصيب '+esc(fmtDate(r.date))+(typeName(r.sysType)?' · '+esc(typeName(r.sysType)):'')+'</span></div><span class="chip s-'+({'ساري':'ok','منتهي':'exp','ملغى':'cx'}[st]||'na')+'">'+(st==='ملغى'?'الضمان ملغى':st==='—'?'—':'الضمان '+st)+'</span></div><ul class="inst-l">'+lines+'</ul>'+
-      '<div class="qacts"><button data-a="edit">تعديل</button><button data-a="cx">'+(r.cancelled?'إعادة الضمان':'إلغاء الضمان')+'</button></div>';
+      '<div class="qacts"><button data-a="ct">عقد الضمان PDF</button><button data-a="ctp">طباعة العقد</button><button data-a="edit">تعديل</button><button data-a="cx">'+(r.cancelled?'إعادة الضمان':'إلغاء الضمان')+'</button></div>';
+    const cb='عقد-ضمان-'+toLatin(r.number)+(r.customer?'-'+r.customer.replace(/[\\/:*?"<>|]+/g,' ').trim():'');
+    c.querySelector('[data-a=ct]').onclick=e=>exportQuote(r,'pdf',e.currentTarget,contractHtml,cb,'Alwadaq-Warranty-');
+    c.querySelector('[data-a=ctp]').onclick=()=>printQuote(r,contractHtml);
     c.querySelector('[data-a=edit]').onclick=()=>{inst=JSON.parse(JSON.stringify(r));renderInstall();show('install')};
     c.querySelector('[data-a=cx]').onclick=()=>{r.cancelled=!r.cancelled;persistInstall(r);renderList()};
     box.appendChild(c)}
