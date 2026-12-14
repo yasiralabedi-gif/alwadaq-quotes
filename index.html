@@ -368,7 +368,9 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
 <!-- PREVIEW -->
 <div id="vDesign" class="off" aria-label="تصميم الألواح"></div>
 <main id="vPreview" class="wrap" hidden>
-  <div class="pv-mode" role="group" aria-label="محتوى الطباعة والتصدير"><span>الطباعة والتصدير:</span><button id="pmQ">العرض فقط</button><button id="pmC">العرض مع العقد</button><button id="pmD" hidden>+ تصميم الألواح</button></div>
+  <div class="pv-mode" role="group" aria-label="محتوى الطباعة والتصدير"><span>الطباعة والتصدير:</span><button id="pmQ">العرض فقط</button><button id="pmC">العرض مع العقد</button></div>
+  <div class="pv-mode" id="pmDz" role="group" aria-label="إضافة تصميم الألواح" hidden><span>تصميم الألواح:</span><button data-dz="">بدون</button><button data-dz="tech">إضافة تصميم فني</button><button data-dz="client">إضافة تصميم للزبون</button></div>
+  <p class="hint" id="pmSum" style="margin:0 0 10px;font-weight:700"></p>
   <div class="pv-outer" id="pvOuter"><div class="pv-scale" id="pvScale"></div></div>
 </main>
 
@@ -626,7 +628,7 @@ window.qaDeliver=(name,blob)=>deliver(name,blob,'Alwadaq-Design-'+today()+(/\.do
 async function designPages(q){const W=await ensureDesigner();if(!W){toast('تعذّر فتح برنامج تصميم الألواح.');return []}
   if(!W.designerHasPanels()){toast('لا يوجد تصميم ألواح. افتح «تصميم الألواح» وارسم التصميم أولاً.');return []}
   try{const c=W.document.getElementById('coCust');if(c&&!c.value.trim()&&q.recipient){c.value=q.recipient;c.dispatchEvent(new Event('input'))}}catch(e){}
-  try{return (await W.designerReportPages(true))||[]}catch(e){toast('تعذّر تجهيز صفحات التصميم.');return []}}
+  try{return (await W.designerReportPages(dzMode()!=='tech'))||[]}catch(e){toast('تعذّر تجهيز صفحات التصميم.');return []}}
 async function exportContract(q,btn){flush&&flush();
   if(typeof htmlToImage==='undefined'||!window.jspdf){toast('أداة التصدير لم تُحمّل. أعد فتح البرنامج ثم حاول مرة أخرى.');return}
   const base=(withCt()?'عرض-وعقد-':'عرض-وتصميم-')+toLatin(q.number||'')+(q.recipient?'-'+q.recipient.replace(/[\\/:*?"<>|]+/g,' ').trim():'');
@@ -645,7 +647,7 @@ async function exportContract(q,btn){flush&&flush();
     box.innerHTML='';const blob=pdf.output('blob');
     if(handle){const w=await handle.createWritable();await w.write(blob);await w.close();toast('تم الحفظ: '+handle.name);return}
     const r=await deliver(base+'.pdf',blob,'Alwadaq-Quote-Full-'+toLatin(q.number||'').replace(/[^0-9A-Za-z_-]/g,'')+'.pdf');
-    if(r==='saved')toast('تم حفظ العقد');else if(r==='fail')toast('تعذّر حفظ الملف على هذا الجهاز.');
+    if(r==='saved')toast('تم حفظ ملف PDF');else if(r==='fail')toast('تعذّر حفظ الملف على هذا الجهاز.');
   }catch(e){toast('تعذّر إنشاء العقد. حاول مرة أخرى.')}
   finally{btn.disabled=false;btn.innerHTML=label}}
 function fitOne(node){const body=node.querySelector('.sh-body'),fit=node.querySelector('.fit');if(!body||!fit)return;
@@ -797,10 +799,11 @@ function fitPreview(){const o=$('#pvOuter'),s=$('#pvScale');if(view!=='preview')
   s.style.transform='scale('+k+')';o.style.height=(s.offsetHeight*k)+'px'}
 function refit(){[...$('#pvScale').children].forEach(fitOne);fitPreview()}
 const withCt=()=>settings.withContract!==false;
-const withDz=()=>!!(window.HAS_DESIGN&&settings.withDesign);
+const dzMode=()=>window.HAS_DESIGN?(settings.designMode||''):'';
+const withDz=()=>!!dzMode();
 function pvHtml(q){setMode();return onePageHtml(q)+(withCt()?termsHtml(q):'')}
-function setMode(){$('#pmD').hidden=!window.HAS_DESIGN;$('#pmD').classList.toggle('on',withDz());$('#pmD').setAttribute('aria-pressed',withDz());$('#pmQ').classList.toggle('on',!withCt());$('#pmC').classList.toggle('on',withCt());$('#pmQ').setAttribute('aria-pressed',!withCt());$('#pmC').setAttribute('aria-pressed',withCt())}
-const pickMode=v=>{settings.withContract=v;persistSettings();if(cur){$('#pvScale').innerHTML=pvHtml(cur);refit();$('#pvScale').querySelectorAll('img').forEach(i=>i.addEventListener('load',refit))}};
+function setMode(){$('#pmSum').textContent='ملف PDF والطباعة: العرض'+(withDz()?(dzMode()==='tech'?' + التصميم الفني':' + تصميم الزبون'):'')+(withCt()?' + العقد':'');$('#pmDz').hidden=!window.HAS_DESIGN;$('#pmDz').querySelectorAll('button').forEach(b=>{const on=b.dataset.dz===dzMode();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('#pmQ').classList.toggle('on',!withCt());$('#pmC').classList.toggle('on',withCt());$('#pmQ').setAttribute('aria-pressed',!withCt());$('#pmC').setAttribute('aria-pressed',withCt())}
+const pickMode=v=>{settings.withContract=v;persistSettings();setMode();if(cur){$('#pvScale').innerHTML=pvHtml(cur);refit();$('#pvScale').querySelectorAll('img').forEach(i=>i.addEventListener('load',refit))}};
 $('#toPreview').onclick=()=>{flush();$('#pvScale').innerHTML=pvHtml(cur);show('preview');$('#arcBtn').hidden=!!cur.archived;$('#doneBtn').hidden=!cur.archived;$('#doneBtn').textContent=cur.installId&&installs[cur.installId]?'✓ منفّذ: تعديل':'تم التنفيذ';refit();
   $('#pvScale').querySelectorAll('img').forEach(i=>i.addEventListener('load',refit));
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refit);setTimeout(refit,300)};
@@ -856,7 +859,7 @@ async function exportQuote(q,kind,btn,mk,base,plainBase){mk=mk||onePageHtml;
   finally{btn.disabled=false;btn.innerHTML=label}
 }
 async function doExport(kind,btn){flush();if(kind==='pdf'&&(withCt()||withDz()))return exportContract(cur,btn);return exportQuote(cur,kind,btn)}
-$('#pmD').onclick=()=>{settings.withDesign=!settings.withDesign;persistSettings();setMode();if(withDz())ensureDesigner()};
+$('#pmDz').querySelectorAll('button').forEach(b=>b.onclick=()=>{settings.designMode=b.dataset.dz;persistSettings();setMode();if(withDz())ensureDesigner()});
 $('#pmQ').onclick=()=>pickMode(false);$('#pmC').onclick=()=>pickMode(true);
 async function printContract(q){flush();const a=$('#printArea');a.classList.add('multi');document.documentElement.classList.add('multi');
   const dz=withDz()?await designPages(q):[];
