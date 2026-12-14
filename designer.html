@@ -1869,7 +1869,7 @@ function clientBlocks(snap, sun) {
   const now = new Date();
   return [
     { t: 'title', text: 'عرض تصميم منظومة الطاقة الشمسية' },
-    { t: 'table', head: ['البيان', 'التفاصيل'], widths: [1, 2], rows: [['الزبون', $('coCust').value || '—'], ['الموقع', $('coSite').value || '—'], ['التاريخ', now.toLocaleDateString('ar-IQ-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' })]] },
+    { t: 'table', head: ['البيان', 'التفاصيل'], widths: [1, 2], rows: [...(window.__qref ? [['رقم العرض', window.__qref]] : []), ['الزبون', $('coCust').value || '—'], ['الموقع', $('coSite').value || '—'], ['التاريخ', now.toLocaleDateString('ar-IQ-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' })]] },
     { t: 'h', text: 'التصميم المقترح' }, { t: 'grid', items: snap },
     { t: 'break' },
     { t: 'h', text: 'تأثير الشمس خلال اليوم' },
@@ -1952,7 +1952,7 @@ function reportBlocks(snap, prof) {
   const B = [];
   B.push({ t: 'title', text: 'تقرير تصميم منظومة طاقة شمسية' });
   B.push({ t: 'table', head: ['البند', 'القيمة'], widths: [1, 2], rows: [
-    ['اسم الزبون', $('coCust').value || '—'], ['موقع المشروع', $('coSite').value || '—'],
+    ...(window.__qref ? [['رقم العرض', window.__qref]] : []), ['اسم الزبون', $('coCust').value || '—'], ['موقع المشروع', $('coSite').value || '—'],
     ['تاريخ التقرير', now.toLocaleDateString('ar-IQ-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' })],
     ['رقم التقرير', 'SR-' + now.toISOString().slice(0, 10).replace(/-/g, '') + '-' + String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0')]] });
   B.push({ t: 'h', text: 'ملخص المنظومة' });
@@ -2161,6 +2161,17 @@ async function exportReport(kind) {
     say(c === 'declined' ? 'أُلغي الحفظ.' : c === 'rate_limited' ? 'هناك نافذة حفظ مفتوحة بالفعل. أعد المحاولة بعد قليل.' : c === 'host_unavailable' ? 'تطبيق Claude هذا لا يستطيع حفظ الملفات. افتح الصفحة في متصفح.' : 'تعذّر إنشاء التقرير: ' + ((e && e.message) || e), 1);
   } finally { btns.forEach(b => b.disabled = false); updSun(); }
 }
+const __skip = new Set(['coName', 'coAddr', 'coPhones', 'coFont', 'coWFont']);
+window.designerGetState = () => { const v = {};
+  document.querySelectorAll('input[id],select[id],textarea[id]').forEach(el => { if (el.type === 'file' || __skip.has(el.id)) return; v[el.id] = (el.type === 'checkbox' || el.type === 'radio') ? !!el.checked : el.value; });
+  return JSON.parse(JSON.stringify({ v, grp, nbs, obs })); };
+const __init = window.designerGetState();
+window.designerSetState = (st, ref) => { window.__qref = ref || '';
+  st = st && st.v ? st : __init;
+  Object.entries(st.v).forEach(([id, val]) => { const el = document.getElementById(id); if (!el) return; if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!val; else el.value = val; });
+  grp = JSON.parse(JSON.stringify(st.grp || __init.grp)); nbs = JSON.parse(JSON.stringify(st.nbs || __init.nbs)); obs = JSON.parse(JSON.stringify(st.obs || __init.obs));
+  document.querySelectorAll('input[id],select[id]').forEach(el => { if (st.v[el.id] !== undefined) el.dispatchEvent(new Event('change', { bubbles: true })); });
+  renderObs(); renderGrp(); renderNb(); syncLabels(); build(); };
 window.designerHasPanels = () => !!(LR && LR.units && LR.units.length);
 window.designerReportPages = async function (forClient) {
   if (!LR || !LR.units.length) return null;

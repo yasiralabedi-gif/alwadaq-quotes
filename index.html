@@ -36,6 +36,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
 .bar-in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:8px;min-height:56px;
   padding-block:6px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.dz-box{margin-top:12px;border:1.5px dashed var(--accent,#1d5797);border-radius:12px;padding:12px;display:grid;gap:8px}
+.dz-save{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;gap:8px;align-items:center}
+.dz-save .btn{box-shadow:0 6px 20px rgba(10,30,60,.3)}
 .dz-btn{border:1px solid var(--accent,#1d5797);background:transparent;color:var(--accent,#1d5797);border-radius:999px;padding:7px 12px;font-weight:800;font-family:inherit;font-size:13.5px;cursor:pointer;white-space:nowrap}
 #vDesign{position:fixed;left:0;right:0;bottom:0;top:calc(56px + env(safe-area-inset-top,0px));z-index:4;background:#fff}
 #vDesign.off{left:-300vw;right:300vw;visibility:hidden}#vDesign iframe{width:100%;height:100%;border:0;display:block}
@@ -284,6 +287,7 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
 <header class="bar"><div class="bar-in">
   <button class="icon-btn" id="backBtn" hidden aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
   <h1 id="barTitle">عروض الأسعار</h1>
+  <button class="btn primary" id="dzSaveBar" hidden style="min-height:40px;padding:6px 14px;white-space:nowrap"><span id="dzSave">حفظ التصميم في العرض</span></button>
   <button class="dz-btn" id="designBtn" hidden>تصميم الألواح</button>
   <button class="icon-btn" id="settingsBtn" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 </div></header>
@@ -331,6 +335,11 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
       <div class="field"><label for="eNum">رقم العرض</label><input class="inp ltr" id="eNum" inputmode="numeric" placeholder="اكتب الرقم"><span class="hint" id="numHint" style="color:var(--danger)"></span></div>
       <div class="field"><label for="eDate">التاريخ</label><input class="inp" id="eDate" type="date"></div>
     </div>
+    <div class="dz-box" id="dzBox" hidden>
+      <label class="chk"><input type="checkbox" id="eHasDz"> <b>العرض يحتوي على تصميم ألواح</b></label>
+      <p class="hint" id="dzState"></p>
+      <button class="btn primary" id="dzOpen" hidden>فتح تصميم الألواح لهذا العرض</button>
+    </div>
   </section>
   <section class="card">
     <h2>المواد <small id="itemCount"></small></h2>
@@ -369,7 +378,7 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
 <div id="vDesign" class="off" aria-label="تصميم الألواح"></div>
 <main id="vPreview" class="wrap" hidden>
   <div class="pv-mode" role="group" aria-label="محتوى الطباعة والتصدير"><span>الطباعة والتصدير:</span><button id="pmQ">العرض فقط</button><button id="pmC">العرض مع العقد</button></div>
-  <div class="pv-mode" id="pmDz" role="group" aria-label="إضافة تصميم الألواح" hidden><span>تصميم الألواح:</span><button data-dz="">بدون</button><button data-dz="tech">إضافة تصميم فني</button><button data-dz="client">إضافة تصميم للزبون</button></div>
+  <div class="pv-mode" id="pmDz" role="group" aria-label="إضافة تصميم الألواح" hidden><span>تصميم الألواح:</span><button data-dz="">بدون التصميم</button><button data-dz="client">تصميم للزبون</button><button data-dz="tech">تصميم فني</button></div>
   <p class="hint" id="pmSum" style="margin:0 0 10px;font-weight:700"></p>
   <div class="pv-outer" id="pvOuter"><div class="pv-scale" id="pvScale"></div></div>
 </main>
@@ -623,20 +632,24 @@ let dzFrame=null;
 function ensureDesigner(){if(dzFrame)return dzFrame.ready;dzFrame=document.createElement('iframe');dzFrame.title='تصميم الألواح';dzFrame.src='designer.html';
   dzFrame.ready=new Promise(res=>{dzFrame.onload=()=>{let n=0;const w=()=>{const W=dzFrame.contentWindow;if(W&&W.designerReportPages)res(W);else if(n++<100)setTimeout(w,100);else res(null)};w()}});
   $('#vDesign').appendChild(dzFrame);return dzFrame.ready}
-$('#designBtn').onclick=()=>{ensureDesigner();show('design')};
+$('#designBtn').onclick=async()=>{$('#dzSaveBar').hidden=true;dzFor=null;const W=await ensureDesigner();if(W&&W.designerSetState)W.designerSetState(null,'');show('design')};
 window.qaDeliver=(name,blob)=>deliver(name,blob,'Alwadaq-Design-'+today()+(/\.docx$/.test(name)?'.docx':'.pdf'));
+async function loadDesign(W,q){W.designerSetState(q.design||null,q.number?'# '+toLatin(q.number):'');
+  try{const d=W.document;const c=d.getElementById('coCust'),st=d.getElementById('coSite');
+    if(c&&!(q.design&&q.design.v&&q.design.v.coCust)){c.value=q.recipient||'';}if(st&&!(q.design&&q.design.v&&q.design.v.coSite)&&q.title){st.value=q.title}}catch(e){}
+  await new Promise(r=>setTimeout(r,400))}
 async function designPages(q){const W=await ensureDesigner();if(!W){toast('تعذّر فتح برنامج تصميم الألواح.');return []}
-  if(!W.designerHasPanels()){toast('لا يوجد تصميم ألواح. افتح «تصميم الألواح» وارسم التصميم أولاً.');return []}
-  try{const c=W.document.getElementById('coCust');if(c&&!c.value.trim()&&q.recipient){c.value=q.recipient;c.dispatchEvent(new Event('input'))}}catch(e){}
+  await loadDesign(W,q);
+  if(!W.designerHasPanels()){toast('التصميم المحفوظ لا يحتوي على ألواح.');return []}
   try{return (await W.designerReportPages(dzMode()!=='tech'))||[]}catch(e){toast('تعذّر تجهيز صفحات التصميم.');return []}}
 async function exportContract(q,btn){flush&&flush();
   if(typeof htmlToImage==='undefined'||!window.jspdf){toast('أداة التصدير لم تُحمّل. أعد فتح البرنامج ثم حاول مرة أخرى.');return}
-  const base=(withCt()?'عرض-وعقد-':'عرض-وتصميم-')+toLatin(q.number||'')+(q.recipient?'-'+q.recipient.replace(/[\\/:*?"<>|]+/g,' ').trim():'');
+  const base=(withDz(q)?'عرض-وتصميم-':'عرض-')+(withCt()?'وعقد-':'')+toLatin(q.number||'')+(q.recipient?'-'+q.recipient.replace(/[\\/:*?"<>|]+/g,' ').trim():'');
   let handle=null;
   if(!window.AndroidBridge&&!dl&&window.showSaveFilePicker){try{handle=await window.showSaveFilePicker({suggestedName:base+'.pdf',types:[{description:'ملف PDF',accept:{'application/pdf':['.pdf']}}]})}catch(e){if(e&&e.name==='AbortError')return;handle=null}}
   const label=btn.innerHTML;btn.disabled=true;btn.textContent='جارٍ التجهيز…';
   try{const box=$('#offSheet');const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
-    const dz=withDz()?await designPages(q):[];let i=0;
+    const dz=withDz(q)?await designPages(q):[];let i=0;
     const seq=[onePageHtml,...dz,...(withCt()?[termsHtml]:[])];
     for(const mk of seq){if(i++)pdf.addPage();
       if(typeof mk==='string'){pdf.addImage(mk,'JPEG',0,0,210,297,undefined,'FAST');continue}
@@ -721,14 +734,18 @@ function archiveAndSave(btn){flush();
   if(numberUsed(cur.number,cur.id)){toast('هذا الرقم مستخدم في عرض آخر. غيّره من شاشة التعديل.');return}
   cur.archived=true;cur.archivedAt=Date.now();cur.updatedAt=Date.now();persistQuote(JSON.parse(JSON.stringify(cur)));
   $('#pvScale').innerHTML=pvHtml(cur);refit();$('#arcBtn').hidden=true;$('#doneBtn').hidden=false;$('#barTitle').textContent='معاينة العرض '+toLatin(cur.number);
-  setTab('arc');toast('تمت الأرشفة برقم '+toLatin(cur.number));(withCt()||withDz())?exportContract(cur,btn):exportQuote(cur,'pdf',btn)}
+  setTab('arc');toast('تمت الأرشفة برقم '+toLatin(cur.number));(withCt()||withDz(cur))?exportContract(cur,btn):exportQuote(cur,'pdf',btn)}
+function dzUI(){$('#dzBox').hidden=!window.HAS_DESIGN;if(!cur)return;$('#eHasDz').checked=!!cur.hasDesign;$('#dzOpen').hidden=!cur.hasDesign;
+  $('#dzOpen').textContent=cur.design?'تعديل تصميم الألواح لهذا العرض':'فتح تصميم الألواح لهذا العرض';
+  $('#dzState').textContent=!cur.hasDesign?'فعّله إذا كان العرض يتضمن تصميماً للألواح، فيأخذ العرض والتصميم رقماً واحداً.':
+    (cur.design?'✓ التصميم محفوظ في هذا العرض برقم '+toLatin(cur.number)+'.':'لم يُحفظ تصميم بعد. افتح التصميم، وبعد الانتهاء اضغط «حفظ التصميم في العرض».')}
 function openQuote(id){cur=JSON.parse(JSON.stringify(quotes[id]));fillEditor();show('edit')}
 let saveT;
 function touch(){cur.updatedAt=Date.now();clearTimeout(saveT);$('#savedLbl').textContent='جارٍ الحفظ…';
   saveT=setTimeout(()=>{persistQuote(JSON.parse(JSON.stringify(cur)));$('#savedLbl').textContent='تم الحفظ تلقائياً'},400)}
 function flush(){if(cur&&saveT){clearTimeout(saveT);saveT=null;persistQuote(JSON.parse(JSON.stringify(cur)));$('#savedLbl').textContent='تم الحفظ تلقائياً'}}
 function autoGrow(t){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
-function fillEditor(){
+function fillEditor(){setTimeout(dzUI,0);
   $('#eType').innerHTML='<option value="">بدون نوع</option>'+TYPES.map(t=>'<option value="'+t.id+'">'+esc(typeName(t.id))+'</option>').join('');$('#eType').value=cur.sysType||'';
   $('#arcNote').textContent=cur.archived?'✓ مؤرشف بالتسلسل '+toLatin(cur.number):'مسودة: يأخذ التسلسل عند «أرشفة وحفظ PDF» من شاشة المعاينة';
   $('#numHint').textContent=numberUsed(cur.number,cur.id)?'هذا الرقم مستخدم في عرض آخر':'';$('#eTo').value=cur.recipient||'';$('#eTitle').value=cur.title||'';$('#eNum').value=toLatin(cur.number);$('#eDate').value=cur.date||'';$('#eTotal').value=fmtTotal(cur.total);
@@ -768,6 +785,14 @@ function renderNotes(){noteEditor(cur.notes,$('#notes'),touch)}
 /* editor bindings */
 $('#eTo').addEventListener('input',e=>{cur.recipient=e.target.value;touch()});
 $('#eTitle').addEventListener('input',e=>{cur.title=e.target.value;touch()});
+$('#eHasDz').addEventListener('change',e=>{cur.hasDesign=e.target.checked;
+  if(cur.hasDesign&&!cur.number){cur.number=takeNumber();$('#eNum').value=toLatin(cur.number);if(cur.number)toast('أُعطي العرض والتصميم الرقم '+toLatin(cur.number))}
+  touch();flush();dzUI()});
+let dzFor=null;
+$('#dzOpen').onclick=async()=>{flush();const W=await ensureDesigner();if(!W){toast('تعذّر فتح برنامج تصميم الألواح.');return}
+  dzFor=cur.id;await loadDesign(W,cur);$('#dzSave').textContent='حفظ التصميم في العرض '+(cur.number?'رقم '+toLatin(cur.number):'');$('#dzSaveBar').hidden=false;show('design')};
+$('#dzSaveBar').onclick=()=>{const W=dzFrame&&dzFrame.contentWindow;if(!W||!cur||cur.id!==dzFor)return;
+  cur.design=W.designerGetState();cur.hasDesign=true;touch();flush();toast('تم حفظ التصميم في العرض '+toLatin(cur.number));$('#dzSaveBar').hidden=true;dzFor=null;fillEditor();show('edit')};
 $('#eNum').addEventListener('input',e=>{cur.number=toLatin(e.target.value);$('#numHint').textContent=numberUsed(cur.number,cur.id)?'هذا الرقم مستخدم في عرض آخر':'';touch();$('#barTitle').textContent='عرض رقم '+cur.number});
 $('#eDate').addEventListener('input',e=>{cur.date=e.target.value;touch()});
 $('#eTotal').addEventListener('input',e=>{cur.total=liveNum(e.target);touch()});
@@ -799,10 +824,10 @@ function fitPreview(){const o=$('#pvOuter'),s=$('#pvScale');if(view!=='preview')
   s.style.transform='scale('+k+')';o.style.height=(s.offsetHeight*k)+'px'}
 function refit(){[...$('#pvScale').children].forEach(fitOne);fitPreview()}
 const withCt=()=>settings.withContract!==false;
-const dzMode=()=>window.HAS_DESIGN?(settings.designMode||''):'';
-const withDz=()=>!!dzMode();
+const dzMode=()=>settings.designMode==='tech'?'tech':'client';
+const withDz=q=>!!(window.HAS_DESIGN&&(q||cur)&&(q||cur).hasDesign&&(q||cur).design&&settings.designMode!=='');
 function pvHtml(q){setMode();return onePageHtml(q)+(withCt()?termsHtml(q):'')}
-function setMode(){$('#pmSum').textContent='ملف PDF والطباعة: العرض'+(withDz()?(dzMode()==='tech'?' + التصميم الفني':' + تصميم الزبون'):'')+(withCt()?' + العقد':'');$('#pmDz').hidden=!window.HAS_DESIGN;$('#pmDz').querySelectorAll('button').forEach(b=>{const on=b.dataset.dz===dzMode();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('#pmQ').classList.toggle('on',!withCt());$('#pmC').classList.toggle('on',withCt());$('#pmQ').setAttribute('aria-pressed',!withCt());$('#pmC').setAttribute('aria-pressed',withCt())}
+function setMode(){$('#pmSum').textContent='ملف PDF والطباعة: العرض'+(withDz()?(dzMode()==='tech'?' + التصميم الفني':' + تصميم الزبون'):'')+(withCt()?' + العقد':'');$('#pmDz').hidden=!(window.HAS_DESIGN&&cur&&cur.hasDesign&&cur.design);$('#pmDz').querySelectorAll('button').forEach(b=>{const on=settings.designMode===''?b.dataset.dz==='':b.dataset.dz===dzMode();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('#pmQ').classList.toggle('on',!withCt());$('#pmC').classList.toggle('on',withCt());$('#pmQ').setAttribute('aria-pressed',!withCt());$('#pmC').setAttribute('aria-pressed',withCt())}
 const pickMode=v=>{settings.withContract=v;persistSettings();setMode();if(cur){$('#pvScale').innerHTML=pvHtml(cur);refit();$('#pvScale').querySelectorAll('img').forEach(i=>i.addEventListener('load',refit))}};
 $('#toPreview').onclick=()=>{flush();$('#pvScale').innerHTML=pvHtml(cur);show('preview');$('#arcBtn').hidden=!!cur.archived;$('#doneBtn').hidden=!cur.archived;$('#doneBtn').textContent=cur.installId&&installs[cur.installId]?'✓ منفّذ: تعديل':'تم التنفيذ';refit();
   $('#pvScale').querySelectorAll('img').forEach(i=>i.addEventListener('load',refit));
@@ -858,11 +883,11 @@ async function exportQuote(q,kind,btn,mk,base,plainBase){mk=mk||onePageHtml;
   }catch(e){toast('تعذّر إنشاء الملف. حاول مرة أخرى.')}
   finally{btn.disabled=false;btn.innerHTML=label}
 }
-async function doExport(kind,btn){flush();if(kind==='pdf'&&(withCt()||withDz()))return exportContract(cur,btn);return exportQuote(cur,kind,btn)}
-$('#pmDz').querySelectorAll('button').forEach(b=>b.onclick=()=>{settings.designMode=b.dataset.dz;persistSettings();setMode();if(withDz())ensureDesigner()});
+async function doExport(kind,btn){flush();if(kind==='pdf'&&(withCt()||withDz(cur)))return exportContract(cur,btn);return exportQuote(cur,kind,btn)}
+$('#pmDz').querySelectorAll('button').forEach(b=>b.onclick=()=>{settings.designMode=b.dataset.dz;persistSettings();setMode();});
 $('#pmQ').onclick=()=>pickMode(false);$('#pmC').onclick=()=>pickMode(true);
 async function printContract(q){flush();const a=$('#printArea');a.classList.add('multi');document.documentElement.classList.add('multi');
-  const dz=withDz()?await designPages(q):[];
+  const dz=withDz(q)?await designPages(q):[];
   a.innerHTML=onePageHtml(q)+dz.map(u=>'<div class="sheet a4 dzp"><img src="'+u+'" alt="" style="width:100%;height:100%;display:block"></div>').join('')+(withCt()?termsHtml(q):'');
   await Promise.all([...a.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):0));
   if(document.fonts&&document.fonts.ready)await document.fonts.ready;[...a.children].filter(n=>!n.classList.contains('dzp')).forEach(fitOne);
@@ -878,7 +903,7 @@ async function printQuote(q,mk){flush();const node=fillPrint(q,mk);
 let printing=false;
 window.addEventListener('beforeprint',()=>{if(!printing&&cur)fillPrint(cur)});
 window.addEventListener('afterprint',()=>{printing=false});
-$('#prtBtn').onclick=()=>(withCt()||withDz())?printContract(cur):printQuote(cur);
+$('#prtBtn').onclick=()=>(withCt()||withDz(cur))?printContract(cur):printQuote(cur);
 $('#expPng').onclick=e=>doExport('png',e.currentTarget);
 $('#expPdf').onclick=e=>doExport('pdf',e.currentTarget);
 
@@ -1024,7 +1049,7 @@ $('#xlsBtn').onclick=e=>exportExcel(e.currentTarget);
 /* nav */
 $('#newBtn').onclick=newQuote;
 $('#settingsBtn').onclick=()=>{renderSettings();show('settings')};
-$('#backBtn').onclick=()=>{if(view==='install'){inst=null;renderList();show('list');return}if(view==='preview')show('edit');else{flush();cur=view==='edit'?null:cur;renderList();show('list')}};
+$('#backBtn').onclick=()=>{if(view==='design'&&dzFor){$('#dzSaveBar').hidden=true;dzFor=null;show('edit');return}if(view==='design'){show('list');return}if(view==='install'){inst=null;renderList();show('list');return}if(view==='preview')show('edit');else{flush();cur=view==='edit'?null:cur;renderList();show('list')}};
 $('#q').addEventListener('input',renderList);
 window.appBack=()=>{if(view==='list')return false;$('#backBtn').click();return true};
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
