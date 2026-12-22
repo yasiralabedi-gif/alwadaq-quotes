@@ -503,6 +503,10 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
   <span class="saved" id="savedLbl"></span>
   <button class="btn primary" id="toPreview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>معاينة وتصدير</button>
 </div></div>
+<div class="actions" id="aSettings" hidden><div class="actions-in">
+  <span class="saved" id="setLbl"></span>
+  <button class="btn primary" id="setSave" disabled>حفظ الإعدادات</button>
+</div></div>
 <div class="actions" id="aInstall" hidden><div class="actions-in"><button class="btn primary" id="iSave">حفظ في قاعدة البيانات</button></div></div>
 <div class="actions" id="aPreview" hidden><div class="actions-in">
   <button class="btn" id="toEdit">تعديل</button>
@@ -588,7 +592,7 @@ const timers={};
 function persistQuote(q){quotes[q.id]=q;LS.set('quotes',quotes);
   if(db){clearTimeout(timers[q.id]);timers[q.id]=setTimeout(()=>{db.doc('quotes/'+q.id).set(q).catch(()=>{})},900)}}
 function removeQuote(id){delete quotes[id];LS.set('quotes',quotes);if(db)db.doc('quotes/'+id).delete().catch(()=>{})}
-function persistSettings(){LS.set('settings',settings);
+function persistSettings(){LS.set('settings',settings);if(typeof view!=='undefined'&&view==='settings'){LS.set('setDirty',true);setUI()}
   if(db){clearTimeout(timers.__s);timers.__s=setTimeout(()=>{db.doc('settings/main').set(settings).catch(()=>{})},900)}}
 async function connectDb(){
   try{
@@ -753,7 +757,7 @@ function paginate(q,box){const p=sheetParts(q);
 
 /* ---------- views ---------- */
 let view='list',cur=null;
-function show(v){view=v;
+function show(v){if(view==='settings'&&v!=='settings'&&setDirty())saveSettingsNow();view=v;$('#aSettings').hidden=v!=='settings';if(v==='settings')setUI();
   for(const [id,name] of [['#vList','list'],['#vEdit','edit'],['#vPreview','preview'],['#vSettings','settings'],['#vInstall','install']])$(id).hidden=v!==name;$('#aInstall').hidden=v!=='install';$('#iDelC').hidden=true;$('#iDel').hidden=!(inst&&installs[inst.id]);
   $('#newBtn').hidden=v!=='list';$('#aEdit').hidden=v!=='edit';$('#aPreview').hidden=v!=='preview';
   $('#backBtn').hidden=v==='list';$('#settingsBtn').hidden=v!=='list'||!isAdmin();$('#logoutBtn').hidden=!(usersOn()&&me)||v!=='list';$('#designBtn').hidden=!(window.HAS_DESIGN&&v==='list');$('#vDesign').classList.toggle('off',v!=='design');
@@ -1264,7 +1268,6 @@ if(cloudOn()){
   removeQuote=function(id){_rq(id);if(cloudReady)sb.from('quotes').delete().eq('id',id).then(()=>{})};
   persistInstall=function(r){if(!r.owner&&me)r.owner=me.id;_pi(r);if(!cloudReady)return;cloudLater('i'+r.id,()=>sb.from('installs').upsert({id:r.id,owner:r.owner||me.id,data:r,updated_at:new Date().toISOString()}))};
   removeInstall=function(id){_ri(id);if(cloudReady)sb.from('installs').delete().eq('id',id).then(()=>{})};
-  persistSettings=function(){_ps();if(cloudReady&&isAdmin())cloudLater('s',()=>sb.from('app_settings').update({data:sharedSettings(),updated_at:new Date().toISOString()}).eq('id',1),900)};
 }
 async function takeNo(){if(settings.autoNumber===false)return '';
   if(cloudReady){const {data,error}=await sb.rpc('next_quote_no',{start_at:parseInt(settings.startNumber||1128,10)||1128});if(!error&&data!=null)return String(data);toast('تعذّر أخذ رقم من القاعدة المشتركة، استُخدم رقم محلي.')}
@@ -1278,7 +1281,8 @@ async function cloudLoad(){
   me=prof;LS.set('cme',prof);
   const {data:st}=await sb.from('app_settings').select('data').eq('id',1).single();
   const sd=st&&st.data||{};
-  if(Object.keys(sd).length){const keep={users:settings.users};settings=Object.assign({},DEFAULT_SETTINGS,settings,sd,keep);LS.set('settings',settings)}
+  if(prof.role==='admin'&&setDirty()){const {data:w,error:we}=await sb.from('app_settings').update({data:sharedSettings(),updated_at:new Date().toISOString()}).eq('id',1).select('id');if(!we&&w&&w.length)LS.set('setDirty',false)}
+  else if(Object.keys(sd).length){const keep={users:settings.users};settings=Object.assign({},DEFAULT_SETTINGS,settings,sd,keep);LS.set('settings',settings)}
   const {data:qs}=await sb.from('quotes').select('id,owner,data');const remote={};(qs||[]).forEach(r=>{remote[r.id]=Object.assign({},r.data,{owner:r.owner})});
   const ups=[];
   for(const id in quotes){if(id==='sample1128')continue;const l=quotes[id],r=remote[id];
@@ -1289,7 +1293,7 @@ async function cloudLoad(){
   const {data:is}=await sb.from('installs').select('id,owner,data');const ri={};(is||[]).forEach(r=>{ri[r.id]=Object.assign({},r.data,{owner:r.owner})});
   const iu=[];for(const id in installs){if(!ri[id]&&(!installs[id].owner||installs[id].owner===me.id)){installs[id].owner=me.id;ri[id]=installs[id];iu.push({id,owner:me.id,data:installs[id]})}}
   if(iu.length)await sb.from('installs').upsert(iu);installs=ri;LS.set('installs',installs);
-  if(me.role==='admin'&&!Object.keys(sd).length)await sb.from('app_settings').update({data:sharedSettings()}).eq('id',1);
+  if(me.role==='admin'&&!Object.keys(sd).length&&!setDirty())await sb.from('app_settings').update({data:sharedSettings()}).eq('id',1);
   cloudReady=true;return true}
 async function cloudLogin(un,cd){const {error}=await sb.auth.signInWithPassword({email:emailOf(un),password:pwOf(cd)});
   if(error){$('#lErr').textContent=/fetch|network/i.test(error.message)?'لا يوجد اتصال بالإنترنت.':'اسم المستخدم أو الرمز غير صحيح.';return false}
@@ -1346,6 +1350,25 @@ async function cloudAddUser(){const un=$('#nuUser').value.trim(),cd=$('#nuCode')
   const {error:ae}=await sb.from('profiles').update({active:true,name:nm,perms:{cash:true,init:false,editPrice:false,viewAll:false}}).eq('id',data.user.id);
   if(ae){toast('أُنشئ المستخدم لكن تعذّر تفعيله: '+ae.message);}$('#nuUser').value=$('#nuCode').value=$('#nuName').value='';toast('تم إنشاء المستخدم '+un+'. حدّد صلاحياته.');renderCloudUsers()}
 
+/* settings: explicit save button with a clear result */
+const setDirty=()=>!!LS.get('setDirty',false);
+function setUI(msg,bad){const b=$('#setSave'),l=$('#setLbl');if(!b)return;const d=setDirty();b.disabled=!d;b.textContent=d?'حفظ الإعدادات':'الإعدادات محفوظة';
+  l.style.color=bad?'#b42318':'';l.textContent=msg!=null?msg:(d?'توجد تغييرات غير محفوظة':'')}
+let setSaving=false;
+async function saveSettingsNow(){if(setSaving)return;flushSettingsInputs();LS.set('settings',settings);
+  if(typeof cloudOn==='function'&&cloudOn()){
+    if(!cloudReady){setUI('حُفظت على هذا الجهاز فقط (لا يوجد اتصال). ستُرفع عند الاتصال.',true);return}
+    if(!isAdmin()){setUI('حفظ الإعدادات للمدير فقط.',true);return}
+    setSaving=true;$('#setSave').disabled=true;$('#setLbl').textContent='جارٍ الحفظ في القاعدة المشتركة…';
+    try{const {data,error}=await sb.from('app_settings').update({data:sharedSettings(),updated_at:new Date().toISOString()}).eq('id',1).select('id');
+      if(error||!data||!data.length){setUI('لم تُحفظ في القاعدة المشتركة'+(error?': '+(/fetch|network/i.test(error.message)?'لا يوجد اتصال بالإنترنت':error.message):' (لا توجد صلاحية)')+'. التغييرات باقية على هذا الجهاز، اضغط حفظ مرة أخرى.',true);return}
+      LS.set('setDirty',false);setUI('✓ حُفظت في القاعدة المشتركة لكل المستخدمين، الساعة '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}));toast('تم حفظ الإعدادات')}
+    catch(e){setUI('لم تُحفظ في القاعدة المشتركة: لا يوجد اتصال بالإنترنت. اضغط حفظ مرة أخرى.',true)}
+    finally{setSaving=false;if(setDirty())$('#setSave').disabled=false}
+    return}
+  LS.set('setDirty',false);setUI('✓ حُفظت الإعدادات على هذا الجهاز');toast('تم حفظ الإعدادات')}
+function flushSettingsInputs(){const a=document.activeElement;if(a&&a.closest&&a.closest('#vSettings')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){a.dispatchEvent(new Event('change',{bubbles:true}));a.blur()}}
+$('#setSave').onclick=()=>saveSettingsNow();
 /* nav */
 $('#newBtn').onclick=newQuote;
 $('#settingsBtn').onclick=()=>{renderSettings();show('settings')};
