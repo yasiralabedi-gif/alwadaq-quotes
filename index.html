@@ -360,6 +360,10 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
     <div class="field"><label for="kNight">أمبير الليل المطلوب</label><input class="inp ltr" id="kNight" inputmode="decimal"></div>
     <div class="field"><label for="kHrs">عدد ساعات الليل</label><input class="inp ltr" id="kHrs" inputmode="decimal"></div></div>
     <div class="field"><label for="kChg">هل تريد إضافة ألواح إضافية لشحن البطاريات؟</label><select class="inp" id="kChg"><option value="1">نعم، أضف ألواحاً للشحن</option><option value="0">لا، الألواح المناسبة للحمل فقط</option><option value="none">بدون ألواح (بطارية وإنفرتر وملحقات التنصيب فقط)</option></select></div>
+    <div class="hint" style="margin-top:4px">تغيير المواد (اختياري، إذا رغب الزبون). «تلقائي» يختار الأنسب سعراً.</div>
+    <div class="grid3"><div class="field"><label for="kInv">الإنفرتر</label><select class="inp" id="kInv"></select></div>
+    <div class="field"><label for="kBat">البطارية</label><select class="inp" id="kBat"></select></div>
+    <div class="field"><label for="kPan">اللوح</label><select class="inp" id="kPan"></select></div></div>
     <button class="btn primary" id="kRun">احسب المواد وأضفها إلى العرض</button>
     <p class="calc-out hint" id="kOut"></p>
   </section>
@@ -1196,31 +1200,35 @@ $('#usrAdd').onclick=()=>{if(cloudOn())return cloudAddUser();const first=!settin
 /* ---- sizing calculator ---- */
 function pickBest(list,needFn){let best=null;for(const it of list){const n=needFn(it);if(!(n>0)||!isFinite(n))continue;const cost=n*N(it.price);
   if(!best||cost<best.cost||(cost===best.cost&&n<best.n))best={it,n,cost}}return best}
-function sizeSystem(day,night,hrs,noChg){const C=settings.catalog,out={items:[],lines:[]};
+function sizeSystem(day,night,hrs,noChg,pick){const C=settings.catalog,out={items:[],lines:[]};pick=pick||{};
+  const only=(k,f)=>{const i=pick[k];return i!=null&&i!==''&&C[k][+i]&&f(C[k][+i])?[C[k][+i]]:C[k].filter(f)};const mine=(k,b)=>b&&pick[k]!=null&&pick[k]!==''&&C[k][+pick[k]]===b.it?' (اختيار الزبون)':'';
   const peak=Math.max(day,night);
-  const inv=pickBest(C.inv.filter(x=>N(x.maxAmp)>0),x=>Math.ceil(peak/N(x.maxAmp)));
+  const inv=pickBest(only('inv',x=>N(x.maxAmp)>0),x=>Math.ceil(peak/N(x.maxAmp)));
   const need=night*hrs;
-  const bat=need>0?pickBest(C.bat.filter(x=>N(x.amps)*N(x.hours)>0),x=>Math.ceil(need/(N(x.amps)*N(x.hours)))):null;
+  const bat=need>0?pickBest(only('bat',x=>N(x.amps)*N(x.hours)>0),x=>Math.ceil(need/(N(x.amps)*N(x.hours)))):null;
   const chg=Math.max(1,N(settings.calc.chargeHours)||6);const panReq=day+(need>0&&!noChg?need/chg:0);
-  const pan=panReq>0&&noChg!=='none'?pickBest(C.pan.filter(x=>N(x.amps)>0),x=>Math.ceil(panReq/N(x.amps))):null;
+  const pan=panReq>0&&noChg!=='none'?pickBest(only('pan',x=>N(x.amps)>0),x=>Math.ceil(panReq/N(x.amps))):null;
   const row=(b,size)=>({desc:b.it.desc||b.it.name||'',type:b.it.name||'',size,qty:String(b.n),price:String(N(b.it.price)||'')});
-  if(pan){out.items.push(row(pan,pan.it.watt?pan.it.watt+' W':''));out.lines.push('الألواح: المطلوب '+fmtN(panReq)+' أمبير نهاراً ('+fmtN(day)+' للأحمال'+(need>0&&!noChg?' + '+fmtN(need/chg)+' لشحن البطاريات خلال '+chg+' ساعات':need>0?'، بدون ألواح إضافية للشحن':'')+') ÷ '+fmtN(N(pan.it.amps))+' أمبير للوح = '+pan.n+' لوح')}
+  if(pan){out.items.push(row(pan,pan.it.watt?pan.it.watt+' W':''));out.lines.push('الألواح: المطلوب '+fmtN(panReq)+' أمبير نهاراً ('+fmtN(day)+' للأحمال'+(need>0&&!noChg?' + '+fmtN(need/chg)+' لشحن البطاريات خلال '+chg+' ساعات':need>0?'، بدون ألواح إضافية للشحن':'')+') ÷ '+fmtN(N(pan.it.amps))+' أمبير للوح = '+pan.n+' لوح'+mine('pan',pan))}
   else if(noChg==='none')out.lines.push('الألواح: بدون ألواح حسب طلب الزبون.');else if(panReq>0)out.lines.push('⚠ لا توجد ألواح في قاعدة المواد.');
-  if(inv){out.items.push(row(inv,inv.it.size||''));out.lines.push('الإنفرتر: أعلى حمل '+fmtN(peak)+' أمبير → '+inv.n+' × '+(inv.it.name||'')+' (يتحمل '+fmtN(N(inv.it.maxAmp))+' أمبير)')}
+  if(inv){out.items.push(row(inv,inv.it.size||''));out.lines.push('الإنفرتر: أعلى حمل '+fmtN(peak)+' أمبير → '+inv.n+' × '+(inv.it.name||'')+' (يتحمل '+fmtN(N(inv.it.maxAmp))+' أمبير)'+mine('inv',inv))}
   else if(peak>0)out.lines.push('⚠ لا توجد إنفرترات في قاعدة المواد.');
-  if(bat){out.items.push(row(bat,bat.it.size||''));out.lines.push('البطاريات: '+fmtN(night)+' أمبير × '+fmtN(hrs)+' ساعة = '+fmtN(need)+' أمبير·ساعة ÷ ('+fmtN(N(bat.it.amps))+' × '+fmtN(N(bat.it.hours))+') = '+bat.n+' بطارية')}
+  if(bat){out.items.push(row(bat,bat.it.size||''));out.lines.push('البطاريات: '+fmtN(night)+' أمبير × '+fmtN(hrs)+' ساعة = '+fmtN(need)+' أمبير·ساعة ÷ ('+fmtN(N(bat.it.amps))+' × '+fmtN(N(bat.it.hours))+') = '+bat.n+' بطارية'+mine('bat',bat))}
   else if(need>0)out.lines.push('⚠ لا توجد بطاريات في قاعدة المواد.');
   const np=pan?pan.n:0;
   for(const e of C.ext.filter(x=>x.auto)){if(e.perPanel&&noChg==='none')continue;const q=e.perPanel?String(np||1):(e.qty||'جملة');out.items.push({desc:e.desc||'',type:'',size:'',qty:q,price:String(N(e.price)||'')})}
   return out}
 const fmtN=v=>{const r=Math.round(v*100)/100;return r.toLocaleString('en-US')};
+function calcPicks(p){const C=settings.catalog;const lab={inv:x=>[x.desc||x.name,x.desc?'':x.size],bat:x=>[x.desc||x.name,x.desc?'':x.size],pan:x=>[x.desc||x.name,x.desc?'':(x.watt?x.watt+' W':'')]};
+  for(const k of ['inv','bat','pan']){const el=$('#k'+k[0].toUpperCase()+k.slice(1));el.innerHTML='<option value="">تلقائي (الأنسب)</option>'+C[k].map((x,i)=>'<option value="'+i+'">'+esc(lab[k](x).filter(Boolean).join(' · ')+(N(x.price)?' · '+fmtN(N(x.price)):''))+'</option>').join('');el.value=p[k]!=null&&C[k][+p[k]]?String(p[k]):''}}
+const calcPickVal=()=>({inv:$('#kInv').value,bat:$('#kBat').value,pan:$('#kPan').value});
 function calcUI(){const box=$('#calcBox');if(!box)return;const has=Object.values(settings.catalog).some(a=>a.length);box.hidden=!has;if(!cur)return;
-  const c=cur.calc||{};$('#kDay').value=c.day??'';$('#kNight').value=c.night??'';$('#kHrs').value=c.hrs??'';$('#kChg').value=c.noChg==='none'||(c.noChg==null&&cur.sysType==='lvnp')?'none':c.noChg?'0':'1';$('#kOut').textContent=c.lines?c.lines.join('\n'):''}
+  const c=cur.calc||{};$('#kDay').value=c.day??'';$('#kNight').value=c.night??'';$('#kHrs').value=c.hrs??'';calcPicks(c.pick||{});$('#kChg').value=c.noChg==='none'||(c.noChg==null&&cur.sysType==='lvnp')?'none':c.noChg?'0':'1';$('#kOut').textContent=c.lines?c.lines.join('\n'):''}
 ['#kDay','#kNight','#kHrs','#kChg'].forEach(id=>$(id).addEventListener(id==='#kChg'?'change':'input',()=>{cur.calc=Object.assign(cur.calc||{},{day:$('#kDay').value,night:$('#kNight').value,hrs:$('#kHrs').value,noChg:$('#kChg').value==='none'?'none':$('#kChg').value==='0'});touch()}));
 $('#kRun').onclick=()=>{const day=N($('#kDay').value),night=N($('#kNight').value),hrs=N($('#kHrs').value);
   if(!(day>0||night>0)){toast('اكتب الأمبيرات المطلوبة نهاراً أو ليلاً');return}
-  const noChg=$('#kChg').value==='none'?'none':$('#kChg').value==='0';const r=sizeSystem(day,night,hrs,noChg);if(!r.items.length){toast('لا توجد مواد مناسبة في قاعدة المواد');$('#kOut').textContent=r.lines.join('\n');return}
-  cur.items=r.items;cur.manualTotal=false;cur.calc={day:$('#kDay').value,night:$('#kNight').value,hrs:$('#kHrs').value,noChg,lines:r.lines};
+  const noChg=$('#kChg').value==='none'?'none':$('#kChg').value==='0';const pick=calcPickVal();const r=sizeSystem(day,night,hrs,noChg,pick);if(!r.items.length){toast('لا توجد مواد مناسبة في قاعدة المواد');$('#kOut').textContent=r.lines.join('\n');return}
+  cur.items=r.items;cur.manualTotal=false;cur.calc={day:$('#kDay').value,night:$('#kNight').value,hrs:$('#kHrs').value,noChg,pick,lines:r.lines};
   $('#kOut').textContent=r.lines.join('\n');renderItems();syncTotal();initUI();touch();toast('تم حساب المواد وإضافتها إلى العرض')};
 
 /* ---- initiative (installments) ---- */
@@ -1370,6 +1378,7 @@ async function saveSettingsNow(){if(setSaving)return;flushSettingsInputs();LS.se
   LS.set('setDirty',false);setUI('✓ حُفظت الإعدادات على هذا الجهاز');toast('تم حفظ الإعدادات')}
 function flushSettingsInputs(){const a=document.activeElement;if(a&&a.closest&&a.closest('#vSettings')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){a.dispatchEvent(new Event('change',{bubbles:true}));a.blur()}}
 $('#setSave').onclick=()=>saveSettingsNow();
+['#kInv','#kBat','#kPan'].forEach(id=>$(id).addEventListener('change',()=>{if(!cur)return;cur.calc=Object.assign(cur.calc||{},{pick:calcPickVal()});if(cur.calc.lines&&(N($('#kDay').value)>0||N($('#kNight').value)>0))$('#kRun').click();else touch()}));
 /* nav */
 $('#newBtn').onclick=newQuote;
 $('#settingsBtn').onclick=()=>{renderSettings();show('settings')};
