@@ -436,6 +436,10 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
     <div class="grid2"><div class="field"><label for="rBroker">نسبة الوسيط %</label><input class="inp ltr" id="rBroker" inputmode="decimal"></div>
     <div class="field"><label for="rBank">نسبة المصرف لكل سنة %</label><input class="inp ltr" id="rBank" inputmode="decimal"></div></div>
     <div class="field"><label for="rYears">مدد التقسيط المسموحة (سنوات، مفصولة بفاصلة)</label><input class="inp ltr" id="rYears"></div>
+    <div class="field"><label>خيارات المدير (تسري على كل المستخدمين)</label>
+      <label class="chk"><input type="checkbox" id="oOnlyInit"> المستخدمون يقدّمون عروض مبادرة (أقساط) فقط</label>
+      <label class="chk"><input type="checkbox" id="oHideBrand"> إخفاء ماركة الألواح والإنفرتر والبطارية (من شاشة المستخدم ومن العرض المطبوع)</label>
+      <label class="chk"><input type="checkbox" id="oHideRates"> إخفاء نسبة الوسيط ونسبة المصرف عن المستخدمين</label></div>
     <div class="field"><label for="rTerms">تعليمات وضوابط المبادرة (كل سطر بند، تظهر في العرض)</label><textarea class="inp" id="rTerms" rows="5"></textarea></div>
   </section>
   <section class="card">
@@ -639,7 +643,7 @@ function sheetParts(q){
   const logo='<img src="'+esc(s.logo||IMG_LOGO)+'" alt="">';
   const items=(q.items||[]).filter(it=>(it.desc||it.type||it.size||it.qty||it.price));const priced=hasPrices(q);
   const row=(it,i)=>'<tr><td style="width:44px"><span class="no">'+(i+1)+'</span></td><td class="d">'+esc(it.desc)+'</td>'+
-    '<td style="width:110px"'+(it.type?'':' class="dash"')+'>'+(esc(it.type)||'-')+'</td><td style="width:110px"'+(it.size?'':' class="dash"')+'>'+(esc(it.size)||'-')+'</td><td class="q" style="width:90px">'+(esc(it.qty)||'-')+'</td>'+(priced?'<td class="p'+(num(it.price)===null?' dash':'')+'" style="width:120px">'+(num(it.price)===null?'-':esc(fmtTotal(it.price)))+'</td>':'')+'</tr>';
+    (OPT('hideBrand')?'':'<td style="width:110px"'+(it.type?'':' class="dash"')+'>'+(esc(it.type)||'-')+'</td>')+'<td style="width:110px"'+(it.size?'':' class="dash"')+'>'+(esc(it.size)||'-')+'</td><td class="q" style="width:90px">'+(esc(it.qty)||'-')+'</td>'+(priced?'<td class="p'+(num(it.price)===null?' dash':'')+'" style="width:120px">'+(num(it.price)===null?'-':esc(fmtTotal(it.price)))+'</td>':'')+'</tr>';
   const notes=(q.notes||[]).filter(n=>n.text&&n.text.trim());
   let k=0;const noteNo=notes.map(n=>n.hl?'!':String(++k));
   const note=i=>'<div class="sh-note'+(notes[i].hl?' hl':'')+'"><span class="no">'+noteNo[i]+'</span><div>'+esc(notes[i].text)+'</div></div>';
@@ -652,7 +656,7 @@ function sheetParts(q){
      '<div class="sh-info'+(q.title?' t4':'')+'"><div class="sh-box wide"><div class="l">مقدم إلى</div><div class="v">'+(esc(q.recipient)||'—')+'</div></div>'+(q.title?'<div class="sh-box ttl"><div class="l">عنوان العرض</div><div class="v">'+esc(q.title)+'</div></div>':'')+
      '<div class="sh-box"><div class="l">رقم العرض</div><div class="v num">'+(q.number?'# '+esc(toLatin(q.number)):'—')+'</div></div>'+
      '<div class="sh-box"><div class="l">التاريخ</div><div class="v num">'+esc(fmtDate(q.date))+'</div></div></div>',
-   table:idx=>'<div class="sh-table"><table><thead><tr><th>#</th><th class="d">الوصف والمواصفات الفنية</th><th>النوع</th><th>الحجم</th><th>العدد</th>'+(priced?'<th>سعر المفرد</th>':'')+'</tr></thead><tbody>'+idx.map(i=>row(items[i],i)).join('')+'</tbody></table>'+
+   table:idx=>'<div class="sh-table"><table><thead><tr><th>#</th><th class="d">الوصف والمواصفات الفنية</th>'+(OPT('hideBrand')?'':'<th>النوع</th>')+'<th>الحجم</th><th>العدد</th>'+(priced?'<th>سعر المفرد</th>':'')+'</tr></thead><tbody>'+idx.map(i=>row(items[i],i)).join('')+'</tbody></table>'+
      (s.watermark?'<div class="sh-wm"><div class="in"><img src="'+IMG_MARK+'" alt="">'+(s.latinName?'<b>'+esc(s.latinName)+'</b>':'')+'</div></div>':'')+'</div>',
    total:'<div class="sh-total"><div class="cnt">عدد الأصناف: '+items.length+'</div><div class="box"><div class="l">المجموع الكلي</div><div class="v">'+(esc(fmtTotal(q.total))||'—')+'</div></div></div>',
    notesBlock:(idx,withTitle)=>(withTitle?'<div class="sh-notes-t">ملاحظات العرض</div>':'')+'<div class="sh-notes">'+idx.map(note).join('')+'</div>',
@@ -791,7 +795,7 @@ function newQuote(){const box=$('#typeList');box.innerHTML='';
     b.innerHTML=esc(typeName(t.id))+'<small>'+(has?'يبدأ من النموذج المحفوظ':'لا يوجد نموذج محفوظ بعد')+'</small>';b.onclick=()=>{$('#typeModal').hidden=true;createQuote(t.id)};box.appendChild(b)});
   $('#typeModal').hidden=false}
 function createQuote(type){const tpl=settings.templates&&settings.templates[type];
-  const q={id:uid(),owner:me?me.id:undefined,kind:can('cash')?'cash':'init',number:'',archived:false,sysType:type,date:today(),recipient:'',total:'',showStamp:!!settings.stamp,
+  const q={id:uid(),owner:me?me.id:undefined,kind:kindOK('cash')?'cash':'init',number:'',archived:false,sysType:type,date:today(),recipient:'',total:'',showStamp:!!settings.stamp,
   notes:tpl?JSON.parse(JSON.stringify(tpl.notes||[])):(settings.defaultNotes||[]).map(n=>({...n})),
   items:tpl?JSON.parse(JSON.stringify(tpl.items||[])):[{desc:'',type:'',size:'',qty:'',price:''}],createdAt:Date.now(),updatedAt:Date.now()};
   if(tpl&&tpl.total)q.total=tpl.total;
@@ -831,6 +835,7 @@ function renderItems(){
      '<div class="field"><label for="s'+i+'">الحجم</label><input class="inp" id="s'+i+'" data-k="size"></div>'+
      '<div class="field"><label for="c'+i+'">العدد</label><input class="inp" id="c'+i+'" data-k="qty" list="qtyList"></div>'+
      '<div class="field"><label for="p'+i+'">سعر المفرد</label><input class="inp ltr" id="p'+i+'" data-k="price" inputmode="decimal"></div></div>';
+    if(OPT('hideBrand')&&!isAdmin())d.querySelector('[data-k=type]').closest('.field').hidden=true;
     d.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;el.value=k==='price'?fmtTotal(it.price):(it[k]||'');if(k==='price'&&!can('editPrice'))el.readOnly=true;
       el.addEventListener('input',()=>{it[k]=k==='price'?liveNum(el):el.value;if(el.tagName==='TEXTAREA')autoGrow(el);if(k==='price'||k==='qty')syncTotal();touch()});
       if(k==='price')el.addEventListener('blur',()=>{el.value=fmtTotal(it.price)})});
@@ -1169,9 +1174,10 @@ function renderCatalog(){const box=$('#catBox');box.innerHTML='';
     const add=document.createElement('button');add.className='btn';add.type='button';add.textContent='إضافة إلى '+C.t;
     add.onclick=()=>{settings.catalog[k].push(k==='ext'?{qty:'جملة',auto:true}:{});persistSettings();renderCatalog()};sec.appendChild(add);box.appendChild(sec)}
   $('#cChg').value=settings.calc.chargeHours||'';
-  const R=settings.initRules;$('#rBroker').value=R.brokerPct;$('#rBank').value=R.bankPct;$('#rYears').value=R.years;$('#rTerms').value=R.terms;
+  const R=settings.initRules;$('#rBroker').value=R.brokerPct;$('#rBank').value=R.bankPct;$('#rYears').value=R.years;$('#rTerms').value=R.terms;$('#oOnlyInit').checked=!!R.onlyInit;$('#oHideBrand').checked=!!R.hideBrand;$('#oHideRates').checked=!!R.hideRates;
   renderUsers()}
 $('#cChg').addEventListener('input',e=>{settings.calc.chargeHours=e.target.value;persistSettings()});
+[['#oOnlyInit','onlyInit'],['#oHideBrand','hideBrand'],['#oHideRates','hideRates']].forEach(([id,k])=>$(id).addEventListener('change',e=>{settings.initRules[k]=e.target.checked;persistSettings()}));
 [['#rBroker','brokerPct'],['#rBank','bankPct'],['#rYears','years'],['#rTerms','terms']].forEach(([id,k])=>$(id).addEventListener('input',e=>{settings.initRules[k]=e.target.value;persistSettings()}));
 
 /* ---- admin: users ---- */
@@ -1208,10 +1214,10 @@ function sizeSystem(day,night,hrs,noChg,pick){const C=settings.catalog,out={item
   const bat=need>0?pickBest(only('bat',x=>N(x.amps)*N(x.hours)>0),x=>Math.ceil(need/(N(x.amps)*N(x.hours)))):null;
   const chg=Math.max(1,N(settings.calc.chargeHours)||6);const panReq=day+(need>0&&!noChg?need/chg:0);
   const pan=panReq>0&&noChg!=='none'?pickBest(only('pan',x=>N(x.amps)>0),x=>Math.ceil(panReq/N(x.amps))):null;
-  const row=(b,size)=>({desc:b.it.desc||b.it.name||'',type:b.it.name||'',size,qty:String(b.n),price:String(N(b.it.price)||'')});
+  const hb=OPT('hideBrand');const row=(b,size)=>({desc:b.it.desc||(hb?'':b.it.name)||'',type:hb?'':(b.it.name||''),size,qty:String(b.n),price:String(N(b.it.price)||'')});
   if(pan){out.items.push(row(pan,pan.it.watt?pan.it.watt+' W':''));out.lines.push('الألواح: المطلوب '+fmtN(panReq)+' أمبير نهاراً ('+fmtN(day)+' للأحمال'+(need>0&&!noChg?' + '+fmtN(need/chg)+' لشحن البطاريات خلال '+chg+' ساعات':need>0?'، بدون ألواح إضافية للشحن':'')+') ÷ '+fmtN(N(pan.it.amps))+' أمبير للوح = '+pan.n+' لوح'+mine('pan',pan))}
   else if(noChg==='none')out.lines.push('الألواح: بدون ألواح حسب طلب الزبون.');else if(panReq>0)out.lines.push('⚠ لا توجد ألواح في قاعدة المواد.');
-  if(inv){out.items.push(row(inv,inv.it.size||''));out.lines.push('الإنفرتر: أعلى حمل '+fmtN(peak)+' أمبير → '+inv.n+' × '+(inv.it.name||'')+' (يتحمل '+fmtN(N(inv.it.maxAmp))+' أمبير)'+mine('inv',inv))}
+  if(inv){out.items.push(row(inv,inv.it.size||''));out.lines.push('الإنفرتر: أعلى حمل '+fmtN(peak)+' أمبير → '+inv.n+' × '+((hb?inv.it.desc||inv.it.size:inv.it.name)||'')+' (يتحمل '+fmtN(N(inv.it.maxAmp))+' أمبير)'+mine('inv',inv))}
   else if(peak>0)out.lines.push('⚠ لا توجد إنفرترات في قاعدة المواد.');
   if(bat){out.items.push(row(bat,bat.it.size||''));out.lines.push('البطاريات: '+fmtN(night)+' أمبير × '+fmtN(hrs)+' ساعة = '+fmtN(need)+' أمبير·ساعة ÷ ('+fmtN(N(bat.it.amps))+' × '+fmtN(N(bat.it.hours))+') = '+bat.n+' بطارية'+mine('bat',bat))}
   else if(need>0)out.lines.push('⚠ لا توجد بطاريات في قاعدة المواد.');
@@ -1219,7 +1225,9 @@ function sizeSystem(day,night,hrs,noChg,pick){const C=settings.catalog,out={item
   for(const e of C.ext.filter(x=>x.auto)){if(e.perPanel&&noChg==='none')continue;const q=e.perPanel?String(np||1):(e.qty||'جملة');out.items.push({desc:e.desc||'',type:'',size:'',qty:q,price:String(N(e.price)||'')})}
   return out}
 const fmtN=v=>{const r=Math.round(v*100)/100;return r.toLocaleString('en-US')};
-function calcPicks(p){const C=settings.catalog;const lab={inv:x=>[x.desc||x.name,x.desc?'':x.size],bat:x=>[x.desc||x.name,x.desc?'':x.size],pan:x=>[x.desc||x.name,x.desc?'':(x.watt?x.watt+' W':'')]};
+const OPT=k=>!!(settings.initRules&&settings.initRules[k]);
+const kindOK=k=>can(k==='init'?'init':'cash')&&!(k!=='init'&&OPT('onlyInit')&&!isAdmin());
+function calcPicks(p){const C=settings.catalog;const hb=OPT('hideBrand');const lab={inv:x=>[x.desc||(hb?'':x.name),x.desc?'':x.size],bat:x=>[x.desc||(hb?'':x.name),x.desc?'':x.size],pan:x=>[x.desc||(hb?'':x.name),x.desc?'':(x.watt?x.watt+' W':'')]};
   for(const k of ['inv','bat','pan']){const el=$('#k'+k[0].toUpperCase()+k.slice(1));el.innerHTML='<option value="">تلقائي (الأنسب)</option>'+C[k].map((x,i)=>'<option value="'+i+'">'+esc(lab[k](x).filter(Boolean).join(' · ')+(N(x.price)?' · '+fmtN(N(x.price)):''))+'</option>').join('');el.value=p[k]!=null&&C[k][+p[k]]?String(p[k]):''}}
 const calcPickVal=()=>({inv:$('#kInv').value,bat:$('#kBat').value,pan:$('#kPan').value});
 function calcUI(){const box=$('#calcBox');if(!box)return;const has=Object.values(settings.catalog).some(a=>a.length);box.hidden=!has;if(!cur)return;
@@ -1239,14 +1247,14 @@ function instCalc(q){const T=N(q.total);const y=N(q.years);if(!(T>0)||!(y>0))ret
   const broker=T*bp/100,bank=T*kp/100*y,fin=T+broker+bank,m=Math.round(y*12);
   return {T,y,m,bp,kp,broker,bank,fin:Math.round(fin),monthly:Math.ceil(fin/m)}}
 function initUI(){if(!cur)return;const k=cur.kind||'cash';$('#eKind').value=k;
-  [...$('#eKind').options].forEach(o=>o.disabled=!can(o.value==='init'?'init':'cash'));
+  [...$('#eKind').options].forEach(o=>o.disabled=!kindOK(o.value));if(!kindOK(k)&&kindOK('init')&&!cur.number){cur.kind='init';$('#eKind').value='init';touch();return initUI()}
   $('#instCard').hidden=k!=='init';if(k!=='init')return;
   const ys=yearsList();$('#eYears').innerHTML='<option value="">اختر</option>'+ys.map(y=>'<option value="'+y+'">'+yTxt(y)+' ('+y*12+' شهراً)</option>').join('');$('#eYears').value=cur.years||'';
   const R=settings.initRules;$('#eBroker').value=cur.brokerPct??R.brokerPct;$('#eBank').value=cur.bankPct??R.bankPct;
-  $('#eBroker').readOnly=$('#eBank').readOnly=!isAdmin();
+  $('#eBroker').readOnly=$('#eBank').readOnly=!isAdmin();const hideR=OPT('hideRates')&&!isAdmin();$('#eBroker').closest('.field').hidden=$('#eBank').closest('.field').hidden=hideR;
   const c=instCalc(cur);$('#instOut').innerHTML=c?
-    '<table class="inst-t"><tr><td>مبلغ المنظومة</td><td>'+fmtN(c.T)+'</td></tr><tr><td>فائدة الوسيط '+c.bp+'% من مبلغ المنظومة</td><td>'+fmtN(Math.round(c.broker))+'</td></tr>'+
-    '<tr><td>فائدة المصرف '+c.kp+'% سنوياً × '+yTxt(c.y)+' من مبلغ المنظومة</td><td>'+fmtN(Math.round(c.bank))+'</td></tr><tr class="b"><td>المبلغ الكلي بالتقسيط</td><td>'+fmtN(c.fin)+'</td></tr><tr class="b"><td>القسط الشهري ('+c.m+' شهراً)</td><td>'+fmtN(c.monthly)+'</td></tr></table>':
+    '<table class="inst-t"><tr><td>مبلغ المنظومة</td><td>'+fmtN(c.T)+'</td></tr>'+(hideR?'':'<tr><td>فائدة الوسيط '+c.bp+'% من مبلغ المنظومة</td><td>'+fmtN(Math.round(c.broker))+'</td></tr>'+
+    '<tr><td>فائدة المصرف '+c.kp+'% سنوياً × '+yTxt(c.y)+' من مبلغ المنظومة</td><td>'+fmtN(Math.round(c.bank))+'</td></tr>')+'<tr class="b"><td>المبلغ الكلي بالتقسيط</td><td>'+fmtN(c.fin)+'</td></tr><tr class="b"><td>القسط الشهري ('+c.m+' شهراً)</td><td>'+fmtN(c.monthly)+'</td></tr></table>':
     '<p class="hint">اختر مدة التقسيط، وتأكد من وجود المجموع الكلي.</p>'}
 $('#eKind').addEventListener('change',e=>{cur.kind=e.target.value;if(cur.kind==='init'&&!cur.years){const ys=yearsList();cur.years=ys[0]?String(ys[0]):''}touch();initUI()});
 $('#eYears').addEventListener('change',e=>{cur.years=e.target.value;touch();initUI()});
