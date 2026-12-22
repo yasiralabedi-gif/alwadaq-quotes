@@ -419,6 +419,12 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
 
 <!-- USERS -->
 <main id="vUsers" class="wrap" hidden>
+  <section class="card" id="ownerCard" hidden>
+    <h2>معلومات النظام <small>تظهر لك وحدك</small></h2>
+    <p class="hint">أين يحفظ البرنامج بياناته وكيف تدخل إليها. لا تكتب هنا كلمات مرور أو مفاتيح.</p>
+    <div id="ownerBox" class="cat-row"></div>
+    <button class="btn primary" type="button" id="ownerSave">حفظ المعلومات</button>
+  </section>
   <section class="card">
     <h2>إدارة المستخدمين <small>مدير النظام فقط</small></h2>
     <p class="hint">لكل مستخدم: اسمه واسم دخوله وحالته وصلاحياته. لتغيير الرمز اكتب الرمز الجديد واضغط «تغيير الرمز». يظهر لك رمز كل مستخدم دائماً. الحسابات التي أُنشئت قبل هذه الخاصية يظهر رمزها «غير معروف» إلى أن تعيّن لها رمزاً جديداً.</p>
@@ -435,6 +441,10 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
 <main id="vSettings" class="wrap" hidden>
   <section class="card">
     <h2>قاعدة المواد والأسعار <small>يستخدمها المستخدم عند إنشاء العرض</small></h2>
+    <div class="img-pick" style="margin-bottom:10px"><button class="btn" type="button" id="catXlOut">تنزيل المواد كملف Excel (قالب)</button>
+      <label class="btn primary" for="catXlIn">رفع ملف Excel للمواد</label><input type="file" id="catXlIn" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>
+    <p class="hint">نزّل الملف، عدّل عليه أو أضف أسطراً، ثم ارفعه. تُحدَّث المادة إذا تطابق النوع والماركة والحجم، وتُضاف إذا كانت جديدة. لا تُحذف أي مادة غير موجودة في الملف.</p>
+    <div id="xlPrev" class="code-shown" hidden style="display:block"></div>
     <div id="catBox"></div>
     <div class="field"><label for="cChg">ساعات شحن البطاريات نهاراً (لحساب الألواح)</label><input class="inp ltr" id="cChg" inputmode="decimal"></div>
   </section>
@@ -1407,10 +1417,75 @@ async function saveSettingsNow(){if(setSaving)return;flushSettingsInputs();LS.se
 function flushSettingsInputs(){const a=document.activeElement;if(a&&a.closest&&a.closest('#vSettings')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){a.dispatchEvent(new Event('change',{bubbles:true}));a.blur()}}
 $('#setSave').onclick=()=>saveSettingsNow();
 ['#kInv','#kBat','#kPan'].forEach(id=>$(id).addEventListener('change',()=>{if(!cur)return;cur.calc=Object.assign(cur.calc||{},{pick:calcPickVal()});if(cur.calc.lines&&(N($('#kDay').value)>0||N($('#kNight').value)>0))$('#kRun').click();else touch()}));
+/* ---------- materials catalog <-> Excel ---------- */
+const XL_KIND={inv:'إنفرتر',bat:'بطارية',pan:'لوح',ext:'ملحق'};
+const XL_USE={'':'النقد والأقساط',init:'الأقساط فقط',cash:'النقد فقط'};
+const XL_COLS=['النوع','الماركة','الحجم','القدرة (واط) للوح','الأمبير','عدد الساعات (للبطارية)','السعر','الوصف في العرض','يُستخدم في','العدد الافتراضي (للملحق)','حسب عدد الألواح (للملحق)','يُضاف تلقائياً (للملحق)'];
+const xlKey=(k,it)=>k==='ext'?'ext|'+String(it.desc||'').trim().toLowerCase():k+'|'+String(it.name||'').trim().toLowerCase()+'|'+String(k==='pan'?(it.watt||''):(it.size||'')).trim().toLowerCase();
+$('#catXlOut').onclick=async()=>{if(typeof ExcelJS==='undefined'){toast('أداة Excel لم تُحمّل. أعد فتح البرنامج.');return}
+  const wb=new ExcelJS.Workbook();wb.creator='ALWADAQ';const ws=wb.addWorksheet('المواد',{views:[{rightToLeft:true,state:'frozen',ySplit:1}]});
+  ws.columns=XL_COLS.map((h,i)=>({header:h,width:[10,18,14,12,10,12,14,40,16,12,12,12][i]}));
+  const hr=ws.getRow(1);hr.height=34;hr.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'},name:'Arial'};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF173A66'}};c.alignment={vertical:'middle',horizontal:'center',wrapText:true}});
+  const C=settings.catalog,num=v=>{const n=N(v);return v===''||v==null?'':n};
+  for(const k of ['inv','bat','pan','ext'])for(const it of C[k])ws.addRow([XL_KIND[k],k==='ext'?'':it.name||'',k==='ext'||k==='pan'?'':it.size||'',k==='pan'?num(it.watt):'',k==='inv'?num(it.maxAmp):k==='ext'?'':num(it.amps),k==='bat'?num(it.hours):'',num(it.price),it.desc||'',XL_USE[it.use||'']||XL_USE[''],k==='ext'?it.qty||'':'',k==='ext'?(it.perPanel?'نعم':'لا'):'',k==='ext'?(it.auto?'نعم':'لا'):'']);
+  ws.dataValidations.add('A2:A2000',{type:'list',allowBlank:true,formulae:['"إنفرتر,بطارية,لوح,ملحق"']});
+  ws.dataValidations.add('I2:I2000',{type:'list',allowBlank:true,formulae:['"النقد والأقساط,الأقساط فقط,النقد فقط"']});
+  ws.dataValidations.add('K2:L2000',{type:'list',allowBlank:true,formulae:['"نعم,لا"']});
+  ws.getColumn(7).numFmt='#,##0';
+  const buf=await wb.xlsx.writeBuffer();const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const r=await deliver('مواد-الودق-'+today()+'.xlsx',blob,'Alwadaq-Materials-'+today()+'.xlsx');if(r==='saved')toast('تم تجهيز ملف المواد');else if(r==='fail')toast('تعذّر حفظ الملف.')};
+let xlPending=null;
+const xlCell=c=>{let v=c&&c.value;if(v==null)return'';if(typeof v==='object'){if(v.richText)v=v.richText.map(x=>x.text).join('');else if('result' in v)v=v.result;else if(v.text)v=v.text;else if(v instanceof Date)v=v.toISOString().slice(0,10)}return String(v??'').trim()};
+$('#catXlIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(typeof ExcelJS==='undefined'){toast('أداة Excel لم تُحمّل.');return}
+  let wb;try{wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer())}catch(err){toast('تعذّر قراءة الملف. تأكد أنه بصيغة xlsx.');return}
+  const ws=wb.worksheets[0];if(!ws){toast('الملف فارغ');return}
+  const head=[];ws.getRow(1).eachCell({includeEmpty:true},(c,i)=>head[i]=xlCell(c));const col=name=>head.indexOf(name);
+  const miss=XL_COLS.slice(0,9).filter(h=>col(h)<0);if(miss.length){showXl('<b>الأعمدة غير مطابقة للقالب.</b><br>الناقص: '+esc(miss.join('، '))+'<br>نزّل القالب من زر «تنزيل المواد كملف Excel» واستخدمه.',false);return}
+  const kindOf={'إنفرتر':'inv','انفرتر':'inv','انفيرتر':'inv','بطارية':'bat','بطاريه':'bat','لوح':'pan','ألواح':'pan','الواح':'pan','ملحق':'ext','ملحقات':'ext'};
+  const useOf={'النقد والأقساط':'','الاثنان':'','':'','الأقساط فقط':'init','الاقساط فقط':'init','النقد فقط':'cash'};
+  const yes=v=>/^(نعم|yes|1|true)$/i.test(v);
+  const items=[],errs=[];
+  ws.eachRow((row,rn)=>{if(rn===1)return;const g=h=>{const i=col(h);return i<0?'':xlCell(row.getCell(i))};
+    const vals=XL_COLS.map(g);if(!vals.some(Boolean))return;
+    const k=kindOf[g('النوع')];if(!k){errs.push(rn+': النوع غير معروف «'+g('النوع')+'»');return}
+    const u=g('يُستخدم في');if(!(u in useOf)){errs.push(rn+': قيمة «يُستخدم في» غير معروفة «'+u+'»');return}
+    const price=g('السعر');if(price&&isNaN(N(price))){errs.push(rn+': السعر ليس رقماً');return}
+    const amp=g('الأمبير');
+    let it;
+    if(k==='ext'){if(!g('الوصف في العرض')){errs.push(rn+': الملحق يحتاج «الوصف في العرض»');return}
+      it={desc:g('الوصف في العرض'),qty:g('العدد الافتراضي (للملحق)')||'جملة',price:price?String(N(price)):'',perPanel:yes(g('حسب عدد الألواح (للملحق)')),auto:g('يُضاف تلقائياً (للملحق)')===''?true:yes(g('يُضاف تلقائياً (للملحق)'))}}
+    else{if(!g('الماركة')){errs.push(rn+': الماركة فارغة');return}if(!(N(amp)>0)){errs.push(rn+': «الأمبير» مطلوب ويجب أن يكون رقماً');return}
+      if(k==='bat'&&!(N(g('عدد الساعات (للبطارية)'))>0)){errs.push(rn+': البطارية تحتاج «عدد الساعات»');return}
+      it={name:g('الماركة'),desc:g('الوصف في العرض'),price:price?String(N(price)):''};
+      if(k==='inv'){it.size=g('الحجم');it.maxAmp=String(N(amp))}
+      if(k==='bat'){it.size=g('الحجم');it.amps=String(N(amp));it.hours=String(N(g('عدد الساعات (للبطارية)')))}
+      if(k==='pan'){it.watt=g('القدرة (واط) للوح');it.amps=String(N(amp))}}
+    it.use=useOf[u];items.push({k,it,rn})});
+  const C=settings.catalog;let add=0,upd=0,same=0;const plan=[];const seen={};
+  for(const x of items){const key=xlKey(x.k,x.it);if(seen[key]){errs.push(x.rn+': مكرر مع السطر '+seen[key]);continue}seen[key]=x.rn;
+    const i=C[x.k].findIndex(o=>xlKey(x.k,o)===key);
+    if(i<0){add++;plan.push({k:x.k,i:-1,it:x.it})}
+    else{const old=C[x.k][i];const ch=Object.keys(x.it).some(f=>String(old[f]??'')!==String(x.it[f]??''));if(ch){upd++;plan.push({k:x.k,i,it:x.it})}else same++}}
+  xlPending=plan;
+  showXl('<b>معاينة الملف «'+esc(f.name)+'»</b><br>مواد جديدة: <b>'+add+'</b> · مواد ستُحدَّث: <b>'+upd+'</b> · بلا تغيير: '+same+(errs.length?'<br><span style="color:#b42318">أسطر فيها أخطاء ولن تُستورد ('+errs.length+'):</span><br>'+errs.slice(0,30).map(esc).join('<br>'):'')+
+    '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+(plan.length?'<button class="btn primary" type="button" id="xlApply">تطبيق ('+plan.length+')</button>':'')+'<button class="btn" type="button" id="xlCancel">إلغاء</button></div>',true)};
+function showXl(html,withBtns){const b=$('#xlPrev');b.hidden=false;b.innerHTML=html;if(!withBtns)b.insertAdjacentHTML('beforeend','<div style="margin-top:8px"><button class="btn" type="button" id="xlCancel">إغلاق</button></div>');
+  const c=$('#xlCancel');if(c)c.onclick=()=>{xlPending=null;b.hidden=true};const a=$('#xlApply');if(a)a.onclick=()=>{const C=settings.catalog;
+    for(const p of xlPending||[]){if(p.i<0)C[p.k].push(p.it);else C[p.k][p.i]=Object.assign({},C[p.k][p.i],p.it)}
+    xlPending=null;b.hidden=true;persistSettings();renderCatalog();calcUI&&calcUI();toast('تم استيراد المواد. اضغط «حفظ الإعدادات» لحفظها للجميع.')}}
+/* ---------- owner info card (only for the account that has a row in owner_info) ---------- */
+const OWNER_F=[['site','رابط البرنامج'],['db','قاعدة البيانات'],['project','اسم المشروع ورقمه'],['dashboard','رابط لوحة القاعدة'],['login','الدخول إلى لوحة القاعدة'],['email','البريد المرتبط بالحساب'],['admin','اسم دخول مدير البرنامج'],['repo','مستودع GitHub'],['notes','ملاحظات']];
+let ownerRow=null;
+async function renderOwner(){const card=$('#ownerCard');card.hidden=true;if(!(typeof cloudOn==='function'&&cloudOn()&&cloudReady))return;
+  const {data,error}=await sb.from('owner_info').select('data').eq('id',me.id).maybeSingle();if(error||!data)return;ownerRow=data.data||{};
+  const box=$('#ownerBox');box.innerHTML=OWNER_F.map(([f,l])=>'<div class="field'+(f==='notes'||f==='dashboard'||f==='site'?' wide':'')+'"><label>'+l+'</label>'+(f==='notes'?'<textarea class="inp" rows="3" data-o="'+f+'"></textarea>':'<input class="inp'+(/site|dashboard|email|repo|admin/.test(f)?' ltr':'')+'" data-o="'+f+'">')+'</div>').join('');
+  box.querySelectorAll('[data-o]').forEach(el=>el.value=ownerRow[el.dataset.o]||'');card.hidden=false}
+$('#ownerSave').onclick=async()=>{const d={};document.querySelectorAll('#ownerBox [data-o]').forEach(el=>d[el.dataset.o]=el.value.trim());
+  const {data,error}=await sb.from('owner_info').update({data:d,updated_at:new Date().toISOString()}).eq('id',me.id).select('id');toast(error||!data||!data.length?'تعذّر الحفظ'+(error?': '+error.message:''):'تم حفظ المعلومات')};
 /* nav */
 $('#newBtn').onclick=newQuote;
 $('#settingsBtn').onclick=()=>{renderSettings();show('settings')};
-$('#usersBtn').onclick=()=>{$('#codeShown').hidden=true;renderUsers();show('users')};
+$('#usersBtn').onclick=()=>{$('#codeShown').hidden=true;renderUsers();renderOwner();show('users')};
 $('#backBtn').onclick=()=>{if(view==='design'&&dzFor){$('#dzSaveBar').hidden=true;dzFor=null;show('edit');return}if(view==='design'){show('list');return}if(view==='install'){inst=null;renderList();show('list');return}if(view==='preview')show('edit');else{flush();cur=view==='edit'?null:cur;renderList();show('list')}};
 $('#q').addEventListener('input',renderList);
 window.appBack=()=>{if(view==='list')return false;$('#backBtn').click();return true};
