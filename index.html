@@ -1237,7 +1237,7 @@ function sizeSystem(day,night,hrs,noChg,pick){const C=settings.catalog,out={item
   const hb=OPT('hideBrand');const row=(b,size)=>({desc:b.it.desc||(hb?'':b.it.name)||'',type:hb?'':(b.it.name||''),size,qty:String(b.n),price:String(N(b.it.price)||'')});
   if(pan){out.items.push(row(pan,pan.it.watt?pan.it.watt+' W':''));out.lines.push('الألواح: المطلوب '+fmtN(panReq)+' أمبير نهاراً ('+fmtN(day)+' للأحمال'+(need>0&&!noChg?' + '+fmtN(need/chg)+' لشحن البطاريات خلال '+chg+' ساعات':need>0?'، بدون ألواح إضافية للشحن':'')+') ÷ '+fmtN(N(pan.it.amps))+' أمبير للوح = '+pan.n+' لوح'+mine('pan',pan))}
   else if(noChg==='none')out.lines.push('الألواح: بدون ألواح حسب طلب الزبون.');else if(panReq>0)out.lines.push('⚠ لا توجد ألواح في قاعدة المواد.');
-  if(inv){out.items.push(row(inv,inv.it.size||''));out.lines.push('الإنفرتر: أعلى حمل '+fmtN(peak)+' أمبير → '+inv.n+' × '+((hb?inv.it.desc||inv.it.size:inv.it.name)||'')+' (يتحمل '+fmtN(N(inv.it.maxAmp))+' أمبير)'+mine('inv',inv))}
+  if(inv){out.items.push(row(inv,inv.it.size||''));out.lines.push('الإنفرتر: أعلى حمل '+fmtN(peak)+' أمبير → '+inv.n+' × '+[inv.it.name,inv.it.size].filter(Boolean).join(' ')+' (يتحمل '+fmtN(N(inv.it.maxAmp))+' أمبير)'+mine('inv',inv))}
   else if(peak>0)out.lines.push('⚠ لا توجد إنفرترات في قاعدة المواد.');
   if(bat){out.items.push(row(bat,bat.it.size||''));out.lines.push('البطاريات: '+fmtN(night)+' أمبير × '+fmtN(hrs)+' ساعة = '+fmtN(need)+' أمبير·ساعة ÷ ('+fmtN(N(bat.it.amps))+' × '+fmtN(N(bat.it.hours))+') = '+bat.n+' بطارية'+mine('bat',bat))}
   else if(need>0)out.lines.push('⚠ لا توجد بطاريات في قاعدة المواد.');
@@ -1249,7 +1249,7 @@ const OPT=k=>!!(settings.initRules&&settings.initRules[k]);
 const kindOK=k=>can(k==='init'?'init':'cash')&&!(k!=='init'&&OPT('onlyInit')&&!isAdmin());
 const hideSysAmt=()=>!!cur&&(cur.kind||'cash')==='init'&&!isAdmin();
 const useOK=(x,kind)=>!x.use||x.use===((kind||'cash')==='init'?'init':'cash');
-function calcPicks(p){const C=settings.catalog;const hb=OPT('hideBrand');const lab={inv:x=>[x.desc||(hb?'':x.name),x.desc?'':x.size],bat:x=>[x.desc||(hb?'':x.name),x.desc?'':x.size],pan:x=>[x.desc||(hb?'':x.name),x.desc?'':(x.watt?x.watt+' W':'')]};
+function calcPicks(p){const C=settings.catalog;const lab={inv:x=>[x.name,x.size,N(x.maxAmp)?N(x.maxAmp)+' A':''],bat:x=>[x.name,x.size,N(x.amps)?N(x.amps)+' A × '+N(x.hours)+' h':''],pan:x=>[x.name,x.watt?x.watt+' W':'',N(x.amps)?N(x.amps)+' A':'']};
   for(const k of ['inv','bat','pan']){const el=$('#k'+k[0].toUpperCase()+k.slice(1));const kd=cur&&cur.kind,hp=hideSysAmt();el.innerHTML='<option value="">تلقائي (الأنسب)</option>'+C[k].map((x,i)=>useOK(x,kd)?'<option value="'+i+'">'+esc(lab[k](x).filter(Boolean).join(' · ')+(N(x.price)&&!hp?' · '+fmtN(N(x.price)):''))+'</option>':'').join('');el.value=p[k]!=null&&C[k][+p[k]]&&useOK(C[k][+p[k]],kd)?String(p[k]):''}}
 const calcPickVal=()=>({inv:$('#kInv').value,bat:$('#kBat').value,pan:$('#kPan').value});
 function calcUI(){const box=$('#calcBox');if(!box)return;const has=Object.values(settings.catalog).some(a=>a.length);box.hidden=!has;if(!cur)return;
