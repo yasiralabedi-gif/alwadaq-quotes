@@ -522,7 +522,7 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
   <div class="field"><label for="lCode">الرمز</label><input class="inp ltr" id="lCode" type="password" autocomplete="current-password"></div>
   <p class="hint" id="lErr" style="color:var(--danger)"></p>
   <button class="btn primary" id="loginBtn">دخول</button>
-  <button class="btn ghost" id="lFirst" hidden>إنشاء حساب المدير (أول مرة فقط)</button></div></div>
+  <button class="btn ghost" id="lFirst" hidden>طلب حساب جديد</button></div></div>
 <div id="offSheet" aria-hidden="true"></div>
 <div id="printArea" aria-hidden="true"></div>
 
@@ -1248,7 +1248,7 @@ function instSheet(q){if((q.kind||'cash')!=='init')return '';const c=instCalc(q)
     (terms.length?'<div class="sh-notes" style="margin-top:8px">'+terms.map((t,i)=>'<div class="sh-note"><span class="no">'+(i+1)+'</span><div>'+esc(t)+'</div></div>').join('')+'</div>':'')+'</div>'}
 
 /* ---------- shared online database (Supabase) ---------- */
-const SUPA={url:'/*SUPA_URL*/',key:'/*SUPA_KEY*/'};
+const SUPA={url:'https://ksgjklaluhutofnptyxt.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtzZ2prbGFsdWh1dG9mbnB0eXh0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MzEwMDksImV4cCI6MjExMzUwNzAwOX0.I83YAV5SXlYGnY7hto3hHLLDV8RbMDJchmbFL3xnoh0'};
 let sb=null,cloudReady=false;
 const cloudOn=()=>!!(SUPA.url&&SUPA.key&&!/\/\*/.test(SUPA.url)&&window.supabase&&window.supabase.createClient);
 const emailOf=u=>String(u).trim().toLowerCase().replace(/[^a-z0-9._-]/g,c=>'_'+c.charCodeAt(0).toString(16))+'@alwadaq.app';
@@ -1274,7 +1274,7 @@ async function cloudLoad(){
   const gu=await sb.auth.getUser();if(netErr(gu.error))throw gu.error;const uid0=gu.data&&gu.data.user;if(!uid0)return false;
   const {data:prof,error:pe}=await sb.from('profiles').select('*').eq('id',uid0.id).single();
   if(netErr(pe))throw pe;
-  if(pe||!prof||!prof.active){await sb.auth.signOut();$('#lErr').textContent=prof&&!prof.active?'هذا الحساب موقوف. راجع مدير النظام.':'تعذّر قراءة بيانات الحساب.';return false}
+  if(pe||!prof||!prof.active){await sb.auth.signOut();$('#lErr').textContent=prof&&!prof.active?'هذا الحساب غير مفعّل بعد. اطلب من مدير النظام تفعيله.':'تعذّر قراءة بيانات الحساب.';return false}
   me=prof;LS.set('cme',prof);
   const {data:st}=await sb.from('app_settings').select('data').eq('id',1).single();
   const sd=st&&st.data||{};
@@ -1298,13 +1298,14 @@ async function cloudStart(){if(!sb)return;$('#lFirst').hidden=false;
   const {data}=await sb.auth.getSession();if(data&&data.session){try{if(await cloudLoad()){applyAuth();show('list');return}}catch(e){const c=LS.get('cme',null);if(c&&c.active!==false){me=c;applyAuth();show('list');toast('لا يوجد اتصال بالإنترنت: تعمل الآن على النسخة المحفوظة في الجهاز.');
     const retry=setInterval(async()=>{try{if(await cloudLoad()){clearInterval(retry);applyAuth();if(view==='list')renderList();toast('تم الاتصال بقاعدة البيانات المشتركة.')}}catch(e){}},30000);return}}}
   me=null;applyAuth()}
-/* first admin sign-up (only works while no account exists: the database makes the first account the admin) */
+/* request an account: the database creates it inactive, and the admin activates it */
 $('#lFirst').onclick=async()=>{const un=$('#lUser').value.trim(),cd=$('#lCode').value;
   if(!un||cd.length<4){$('#lErr').textContent='اكتب اسم المستخدم ورمزاً من 4 أحرف على الأقل.';return}
   const {data,error}=await sb.auth.signUp({email:emailOf(un),password:pwOf(cd),options:{data:{username:un,name:un}}});
-  if(error){$('#lErr').textContent='تعذّر إنشاء الحساب: '+error.message;return}
-  if(!data.session){$('#lErr').textContent='أُنشئ الحساب، لكن تأكيد البريد مفعّل في Supabase. أطفئه من Authentication ثم سجّل الدخول.';return}
-  if(await cloudLoad()){if(me.role!=='admin')toast('أُنشئ حساب مستخدم عادي. حساب المدير موجود مسبقاً.');applyAuth();show('list')}};
+  if(error){$('#lErr').textContent=/registered|exists/i.test(error.message)?'اسم الدخول هذا مستخدم من قبل.':'تعذّر إنشاء الحساب: '+error.message;return}
+  $('#lCode').value='';
+  if(!data.session){$('#lErr').textContent='أُنشئ الحساب، وهو بانتظار تفعيل مدير النظام.';return}
+  if(await cloudLoad()){applyAuth();show('list')}else $('#lErr').textContent='أُنشئ الحساب، وهو بانتظار تفعيل مدير النظام.'};
 /* pull other users' changes: when returning to the list, when the app comes back to the screen, and every minute */
 let pullAt=0,pulling=false;
 async function cloudPull(force){if(!cloudReady||pulling||(!force&&Date.now()-pullAt<5000))return;pulling=true;pullAt=Date.now();
@@ -1326,7 +1327,7 @@ async function renderCloudUsers(){const box=$('#usrList');box.innerHTML='<p clas
     r.innerHTML='<div class="field"><label>الاسم</label><input class="inp" data-u="name"></div><div class="field"><label>اسم الدخول</label><input class="inp ltr" data-u="username" readonly></div>'+
       '<div class="field"><label>الصلاحية</label><select class="inp" data-u="role"><option value="user">مستخدم</option><option value="admin">مدير النظام</option></select></div>'+
       '<div class="field"><label>رمز جديد</label><input class="inp ltr" data-u="code" type="password" autocomplete="new-password"></div>'+
-      '<div class="perms wide">'+PERMS.map(([p,l])=>'<label class="chk"><input type="checkbox" data-p="'+p+'"> '+l+'</label>').join('')+'<label class="chk"><input type="checkbox" data-active> الحساب فعّال</label></div>';
+      '<div class="perms wide">'+PERMS.map(([p,l])=>'<label class="chk"><input type="checkbox" data-p="'+p+'"> '+l+'</label>').join('')+'<label class="chk"><input type="checkbox" data-active> الحساب فعّال</label>'+(u.active?'':'<span class="hint" style="color:#b42318">بانتظار التفعيل</span>')+'</div>';
     const upd=async patch=>{const {error}=await sb.from('profiles').update(patch).eq('id',u.id);if(error)toast('تعذّر الحفظ: '+error.message);else{Object.assign(u,patch);toast('تم الحفظ')}};
     r.querySelector('[data-u=name]').value=u.name||'';r.querySelector('[data-u=username]').value=u.username;r.querySelector('[data-u=role]').value=u.role;
     r.querySelectorAll('[data-p]').forEach(c=>{c.checked=!!(u.perms||{})[c.dataset.p];c.disabled=u.role==='admin';c.onchange=()=>upd({perms:Object.assign({},u.perms,{[c.dataset.p]:c.checked})})});
@@ -1339,8 +1340,11 @@ async function renderCloudUsers(){const box=$('#usrList');box.innerHTML='<p clas
 async function cloudAddUser(){const un=$('#nuUser').value.trim(),cd=$('#nuCode').value;
   if(!/^[A-Za-z0-9._-]{2,}$/.test(un)){toast('اسم الدخول بحروف إنكليزية أو أرقام');return}if(cd.length<4){toast('الرمز 4 أحرف على الأقل');return}
   const tmp=window.supabase.createClient(SUPA.url,SUPA.key,{auth:{persistSession:false,autoRefreshToken:false,storageKey:'qa-tmp'}});
-  const {error}=await tmp.auth.signUp({email:emailOf(un),password:pwOf(cd),options:{data:{username:un,name:$('#nuName').value.trim()||un}}});
-  if(error){toast('تعذّر إنشاء المستخدم: '+error.message);return}$('#nuUser').value=$('#nuCode').value=$('#nuName').value='';toast('تم إنشاء المستخدم '+un+'. حدّد صلاحياته.');renderCloudUsers()}
+  const nm=$('#nuName').value.trim()||un;
+  const {data,error}=await tmp.auth.signUp({email:emailOf(un),password:pwOf(cd),options:{data:{username:un,name:nm}}});
+  if(error||!data.user){toast(error&&/registered|exists/i.test(error.message)?'اسم الدخول هذا مستخدم من قبل.':'تعذّر إنشاء المستخدم: '+(error?error.message:''));return}
+  const {error:ae}=await sb.from('profiles').update({active:true,name:nm,perms:{cash:true,init:false,editPrice:false,viewAll:false}}).eq('id',data.user.id);
+  if(ae){toast('أُنشئ المستخدم لكن تعذّر تفعيله: '+ae.message);}$('#nuUser').value=$('#nuCode').value=$('#nuName').value='';toast('تم إنشاء المستخدم '+un+'. حدّد صلاحياته.');renderCloudUsers()}
 
 /* nav */
 $('#newBtn').onclick=newQuote;
