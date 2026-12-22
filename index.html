@@ -36,6 +36,17 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
 .bar-in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:8px;min-height:56px;
   padding-block:6px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.cat-sec{display:grid;gap:10px;margin-bottom:16px}.cat-sec h3{margin:6px 0 0;font-size:16px}
+.cat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:end;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface-2)}
+.cat-row .wide{grid-column:1/-1}.cat-row .perms{display:flex;flex-wrap:wrap;gap:6px 16px}
+.inst-t{width:100%;border-collapse:collapse;font-size:14px}.inst-t td{padding:6px 8px;border-bottom:1px solid var(--line)}.inst-t td:last-child{text-align:left;direction:ltr;font-weight:700}.inst-t tr.b td{font-weight:900;color:var(--accent,#1d5797)}
+.calc-out{white-space:pre-wrap;font-size:13px;line-height:1.7;margin:0}
+#vLogin{position:fixed;inset:0;z-index:40;background:var(--bg,#eef2f7);display:grid;place-items:center;padding:16px}
+#vLogin .box{width:min(380px,100%);background:var(--surface);border-radius:16px;padding:22px;display:grid;gap:12px;box-shadow:0 10px 40px rgba(10,30,60,.15)}
+body.locked>main,body.locked .actions{display:none!important}
+.who{font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap}
+.sh-inst{margin-top:14px}.sh-inst-g{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}.sh-inst-g .sh-box.hl{background:linear-gradient(135deg,#173a66,#2a6fc0);color:#fff}.sh-inst-g .sh-box.hl .l{color:#cfe0f5}
+.sheet.one .sh-inst{margin-top:10px}
 .dz-box{margin-top:12px;border:1.5px dashed var(--accent,#1d5797);border-radius:12px;padding:12px;display:grid;gap:8px}
 .dz-save{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;gap:8px;align-items:center}
 .dz-save .btn{box-shadow:0 6px 20px rgba(10,30,60,.3)}
@@ -289,6 +300,7 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
   <h1 id="barTitle">عروض الأسعار</h1>
   <button class="btn primary" id="dzSaveBar" hidden style="min-height:40px;padding:6px 14px;white-space:nowrap"><span id="dzSave">حفظ التصميم في العرض</span></button>
   <button class="dz-btn" id="designBtn" hidden>تصميم الألواح</button>
+  <span class="who" id="whoLbl"></span><button class="dz-btn" id="logoutBtn" hidden>خروج</button>
   <button class="icon-btn" id="settingsBtn" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 </div></header>
 
@@ -326,7 +338,8 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
   <section class="card">
     <h2>بيانات العرض</h2>
     <div class="arc-note" id="arcNote"></div>
-    <div class="field"><label for="eType">نوع المنظومة</label><select class="inp" id="eType"></select></div>
+    <div class="grid2"><div class="field"><label for="eKind">نوع العرض</label><select class="inp" id="eKind"><option value="cash">عرض نقد</option><option value="init">عرض مبادرة (تقسيط)</option></select></div>
+    <div class="field"><label for="eType">نوع المنظومة</label><select class="inp" id="eType"></select></div></div>
     <div class="grid2">
       <div class="field"><label for="eTo">مقدم إلى</label><input class="inp" id="eTo" placeholder="اسم الزبون أو الجهة"></div>
       <div class="field"><label for="eTitle">عنوان العرض</label><input class="inp" id="eTitle" maxlength="90" placeholder="نبذة مختصرة عن المشروع"></div>
@@ -341,6 +354,14 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
       <button class="btn primary" id="dzOpen" hidden>فتح تصميم الألواح لهذا العرض</button>
     </div>
   </section>
+  <section class="card" id="calcBox" hidden>
+    <h2>حساب المواد تلقائياً <small>من قاعدة المواد والأسعار</small></h2>
+    <div class="grid3"><div class="field"><label for="kDay">أمبير النهار المطلوب</label><input class="inp ltr" id="kDay" inputmode="decimal"></div>
+    <div class="field"><label for="kNight">أمبير الليل المطلوب</label><input class="inp ltr" id="kNight" inputmode="decimal"></div>
+    <div class="field"><label for="kHrs">عدد ساعات الليل</label><input class="inp ltr" id="kHrs" inputmode="decimal"></div></div>
+    <button class="btn primary" id="kRun">احسب المواد وأضفها إلى العرض</button>
+    <p class="calc-out hint" id="kOut"></p>
+  </section>
   <section class="card">
     <h2>المواد <small id="itemCount"></small></h2>
     <div id="items" style="display:grid;gap:10px"></div>
@@ -352,6 +373,13 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
     <input class="inp ltr" id="eTotal" inputmode="decimal" placeholder="6,450,000">
     <p class="hint" id="totalHint"></p>
     <label class="chk" id="manualWrap"><input type="checkbox" id="eManual"> كتابة المجموع يدوياً بدل الحساب التلقائي</label>
+  </section>
+  <section class="card" id="instCard" hidden>
+    <h2>الأقساط (عرض المبادرة)</h2>
+    <div class="grid3"><div class="field"><label for="eYears">مدة التقسيط</label><select class="inp" id="eYears"></select></div>
+    <div class="field"><label for="eBroker">نسبة الوسيط %</label><input class="inp ltr" id="eBroker" inputmode="decimal"></div>
+    <div class="field"><label for="eBank">نسبة المصرف لكل سنة %</label><input class="inp ltr" id="eBank" inputmode="decimal"></div></div>
+    <div id="instOut"></div>
   </section>
   <section class="card">
     <h2>ملاحظات العرض <small>زر «تمييز» يجعل الملاحظة حمراء</small></h2>
@@ -385,6 +413,26 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
 
 <!-- SETTINGS -->
 <main id="vSettings" class="wrap" hidden>
+  <section class="card">
+    <h2>المستخدمون <small>مدير النظام فقط</small></h2>
+    <div id="usrList" style="display:grid;gap:10px"></div>
+    <div class="cat-row" id="nuForm" hidden><div class="field"><label for="nuName">اسم المستخدم الجديد</label><input class="inp" id="nuName"></div>
+      <div class="field"><label for="nuUser">اسم الدخول (إنكليزي)</label><input class="inp ltr" id="nuUser" autocomplete="off"></div>
+      <div class="field"><label for="nuCode">الرمز</label><input class="inp ltr" id="nuCode" type="password" autocomplete="new-password"></div></div>
+    <button class="btn" id="usrAdd">إضافة مستخدم</button>
+  </section>
+  <section class="card">
+    <h2>قاعدة المواد والأسعار <small>يستخدمها المستخدم عند إنشاء العرض</small></h2>
+    <div id="catBox"></div>
+    <div class="field"><label for="cChg">ساعات شحن البطاريات نهاراً (لحساب الألواح)</label><input class="inp ltr" id="cChg" inputmode="decimal"></div>
+  </section>
+  <section class="card">
+    <h2>ضوابط عروض المبادرة (الأقساط)</h2>
+    <div class="grid2"><div class="field"><label for="rBroker">نسبة الوسيط %</label><input class="inp ltr" id="rBroker" inputmode="decimal"></div>
+    <div class="field"><label for="rBank">نسبة المصرف لكل سنة %</label><input class="inp ltr" id="rBank" inputmode="decimal"></div></div>
+    <div class="field"><label for="rYears">مدد التقسيط المسموحة (سنوات، مفصولة بفاصلة)</label><input class="inp ltr" id="rYears"></div>
+    <div class="field"><label for="rTerms">تعليمات وضوابط المبادرة (كل سطر بند، تظهر في العرض)</label><textarea class="inp" id="rTerms" rows="5"></textarea></div>
+  </section>
   <section class="card">
     <h2>معلومات الشركة</h2>
     <div class="field"><label for="sName">اسم الشركة</label><input class="inp" id="sName"></div>
@@ -468,10 +516,17 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
 <div class="modal" id="typeModal" hidden><div class="modal-box" role="dialog" aria-label="نوع المنظومة">
   <h3>اختر نوع المنظومة</h3><div id="typeList" style="display:grid;gap:8px"></div>
   <button class="btn ghost" id="typeCancel">إلغاء</button></div></div>
+<div id="vLogin" hidden><div class="box" role="dialog" aria-label="تسجيل الدخول">
+  <h2 style="margin:0">تسجيل الدخول</h2><p class="hint">برنامج عروض الأسعار · شركة إشراق الودق</p>
+  <div class="field"><label for="lUser">اسم المستخدم</label><input class="inp ltr" id="lUser" autocomplete="username"></div>
+  <div class="field"><label for="lCode">الرمز</label><input class="inp ltr" id="lCode" type="password" autocomplete="current-password"></div>
+  <p class="hint" id="lErr" style="color:var(--danger)"></p>
+  <button class="btn primary" id="loginBtn">دخول</button>
+  <button class="btn ghost" id="lFirst" hidden>إنشاء حساب المدير (أول مرة فقط)</button></div></div>
 <div id="offSheet" aria-hidden="true"></div>
 <div id="printArea" aria-hidden="true"></div>
 
-<script src="lib/html-to-image.js"></script><script src="lib/jspdf.umd.min.js"></script><script src="lib/exceljs.min.js"></script>
+<script src="lib/html-to-image.js"></script><script src="lib/jspdf.umd.min.js"></script><script src="lib/exceljs.min.js"></script><script src="lib/supabase.js"></script>
 <script>
 (function(){
 "use strict";
@@ -584,7 +639,7 @@ function sheetParts(q){
   return {items,notes,
    head:'<div class="sh-head"><div class="sh-co"><div class="n">'+esc(s.companyName)+'</div><div class="s">'+esc(s.companySub)+'</div></div>'+
      '<div class="sh-logo'+(s.logo&&s.logoWhite!==false?' white':'')+'">'+logo+'</div></div>',
-   intro:'<div class="sh-title"><div class="ar">عرض سعر</div><div class="en">QUOTATION</div></div>'+(typeName(q.sysType)?'<div class="sh-type">نوع المنظومة: '+esc(typeName(q.sysType))+'</div>':'')+
+   intro:'<div class="sh-title"><div class="ar">عرض سعر</div><div class="en">QUOTATION</div></div>'+((q.kind||'cash')==='init'?'<div class="sh-type">نوع العرض: عرض مبادرة (تقسيط)</div>':'')+(typeName(q.sysType)?'<div class="sh-type">نوع المنظومة: '+esc(typeName(q.sysType))+'</div>':'')+
      '<div class="sh-info'+(q.title?' t4':'')+'"><div class="sh-box wide"><div class="l">مقدم إلى</div><div class="v">'+(esc(q.recipient)||'—')+'</div></div>'+(q.title?'<div class="sh-box ttl"><div class="l">عنوان العرض</div><div class="v">'+esc(q.title)+'</div></div>':'')+
      '<div class="sh-box"><div class="l">رقم العرض</div><div class="v num">'+(q.number?'# '+esc(toLatin(q.number)):'—')+'</div></div>'+
      '<div class="sh-box"><div class="l">التاريخ</div><div class="v num">'+esc(fmtDate(q.date))+'</div></div></div>',
@@ -597,9 +652,9 @@ function sheetParts(q){
    foot:'<div class="sh-foot"><div class="sh-cts">'+cts+'</div>'+(addr?'<div class="sh-addr">'+PIN+'<div>'+addr+'</div></div>':'')+'</div>'};
 }
 function sheetHtml(q){const p=sheetParts(q);
-  return '<div class="sheet">'+p.head+'<div class="sh-body">'+p.intro+p.table(p.items.map((_,i)=>i))+p.total+(p.notes.length?p.notesBlock(p.notes.map((_,i)=>i),true):'')+p.stamp+'</div>'+p.foot+'</div>'}
+  return '<div class="sheet">'+p.head+'<div class="sh-body">'+p.intro+p.table(p.items.map((_,i)=>i))+p.total+instSheet(q)+(p.notes.length?p.notesBlock(p.notes.map((_,i)=>i),true):'')+p.stamp+'</div>'+p.foot+'</div>'}
 function onePageHtml(q){const p=sheetParts(q);
-  return '<div class="sheet a4 one">'+p.head+'<div class="sh-body"><div class="fit">'+p.intro+p.table(p.items.map((_,i)=>i))+p.total+(p.notes.length?p.notesBlock(p.notes.map((_,i)=>i),true):'')+p.stamp+'</div>'+p.seal+'</div>'+p.foot+'</div>'}
+  return '<div class="sheet a4 one">'+p.head+'<div class="sh-body"><div class="fit">'+p.intro+p.table(p.items.map((_,i)=>i))+p.total+instSheet(q)+(p.notes.length?p.notesBlock(p.notes.map((_,i)=>i),true):'')+p.stamp+'</div>'+p.seal+'</div>'+p.foot+'</div>'}
 const CONTRACT_DEFAULT='بموجب هذا العقد، تلتزم الشركة بتقديم الضمان المحدد أدناه للمشتري وفق الشروط والأحكام التالية:\n# المادة (1): شروط سريان الضمان\n- يشترط لسريان الضمان أن يتم تركيب المنظومة في مكان لا تتجاوز درجة حرارته 30 درجة مئوية، وبخلاف ذلك يُعتبر الضمان لاغيًا.\n- يقتصر الضمان على الألواح الشمسية، جهاز العاكس (الإنفرتر)، والبطارية فقط، ولا يشمل أي مواد أو تجهيزات كهربائية أخرى أو الأسلاك.\n# المادة (2): مدة وتوقيت خدمات الصيانة\n- تُقدم خدمات الصيانة ضمن فترة الضمان خلال أوقات الدوام الرسمي للشركة، من الساعة 10:00 صباحًا ولغاية 9:00 مساءً، عدا يوم الجمعة حيث تعتبر عطلة رسمية.\n- أي طلب صيانة خارج هذه الأوقات يخضع لرسوم إضافية حسب تسعيرة الشركة المعتمدة.\n# المادة (3): حالات إلغاء الضمان\nيلغى الضمان فورًا ودون الحاجة إلى إشعار مسبق في الحالات التالية:\n- حدوث أعطال ناجمة عن خلل أو مشاكل كهربائية في موقع تركيب المنظومة.\n- وقوع كوارث طبيعية أو حرائق أو أي أضرار ناتجة عن عوامل خارجية في موقع التركيب.\n- عدم التزام العميل بتنظيف الألواح الشمسية وجهاز العاكس (الإنفرتر) مرة واحدة شهريًا على الأقل.\n- قيام العميل أو أي طرف آخر بتغيير إعدادات المنظومة أو العبث بها دون موافقة خطية مسبقة من الشركة.\n# المادة (4): أحكام عامة\n- الضمان لا يغطي الأضرار الناتجة عن سوء الاستخدام أو الإهمال.\n- يحق للشركة إجراء فحص ميداني قبل الموافقة على أي مطالبة بالضمان.\n- يعتبر هذا الضمان غير قابل للتحويل أو التنازل لأي طرف آخر دون موافقة الشركة.\n= حُرر هذا العقد ووقع من قبل الطرفين دليلاً على الموافقة والالتزام بما ورد فيه.';
 function contractBody(txt){let h='',inArt=false,inList=false;const close=()=>{if(inList){h+='</ol>';inList=false}};
   for(const raw of String(txt||'').split('\n')){const l=raw.trim();if(!l)continue;
@@ -701,7 +756,7 @@ let view='list',cur=null;
 function show(v){view=v;
   for(const [id,name] of [['#vList','list'],['#vEdit','edit'],['#vPreview','preview'],['#vSettings','settings'],['#vInstall','install']])$(id).hidden=v!==name;$('#aInstall').hidden=v!=='install';$('#iDelC').hidden=true;$('#iDel').hidden=!(inst&&installs[inst.id]);
   $('#newBtn').hidden=v!=='list';$('#aEdit').hidden=v!=='edit';$('#aPreview').hidden=v!=='preview';
-  $('#backBtn').hidden=v==='list';$('#settingsBtn').hidden=v!=='list';$('#designBtn').hidden=!(window.HAS_DESIGN&&v==='list');$('#vDesign').classList.toggle('off',v!=='design');
+  $('#backBtn').hidden=v==='list';$('#settingsBtn').hidden=v!=='list'||!isAdmin();$('#logoutBtn').hidden=!(usersOn()&&me)||v!=='list';$('#designBtn').hidden=!(window.HAS_DESIGN&&v==='list');$('#vDesign').classList.toggle('off',v!=='design');
   $('#barTitle').textContent={list:'عروض الأسعار',edit:'عرض رقم '+(cur?toLatin(cur.number):''),preview:'معاينة العرض '+(cur?toLatin(cur.number):''),settings:'الإعدادات',install:'تم التنفيذ',design:'تصميم الألواح'}[v];
   window.scrollTo(0,0);
 }
@@ -709,7 +764,7 @@ let listTab='arc';
 function setTab(t){listTab=t;$('#tabArc').setAttribute('aria-pressed',t==='arc');$('#tabDraft').setAttribute('aria-pressed',t==='draft');$('#tabInst').setAttribute('aria-pressed',t==='inst');$('#instBar').hidden=t!=='inst';renderList()}
 function renderList(){
   const term=toLatin($('#q').value.trim());if(listTab==='inst')return renderInstalls(term);
-  const arr=Object.values(quotes).filter(q=>listTab==='arc'?!!q.archived:!q.archived).sort((a,b)=>(parseInt(toLatin(b.number))||0)-(parseInt(toLatin(a.number))||0)||(b.updatedAt||0)-(a.updatedAt||0))
+  const arr=Object.values(quotes).filter(visibleQuote).filter(q=>listTab==='arc'?!!q.archived:!q.archived).sort((a,b)=>(parseInt(toLatin(b.number))||0)-(parseInt(toLatin(a.number))||0)||(b.updatedAt||0)-(a.updatedAt||0))
    .filter(q=>!term||toLatin(q.number).includes(term)||(q.recipient||'').includes(term)||(q.title||'').includes(term));
   const box=$('#qlist');box.innerHTML='';
   if(!arr.length){box.innerHTML='<div class="empty">'+(term?'لا توجد عروض مطابقة للبحث.':listTab==='arc'?'الأرشيف فارغ. العرض يدخل الأرشيف ويأخذ تسلسله عند الضغط على «أرشفة وحفظ PDF».':'لا توجد مسودات. اضغط «عرض جديد» لإنشاء عرض.')+'</div>';return}
@@ -727,14 +782,14 @@ function newQuote(){const box=$('#typeList');box.innerHTML='';
     b.innerHTML=esc(typeName(t.id))+'<small>'+(has?'يبدأ من النموذج المحفوظ':'لا يوجد نموذج محفوظ بعد')+'</small>';b.onclick=()=>{$('#typeModal').hidden=true;createQuote(t.id)};box.appendChild(b)});
   $('#typeModal').hidden=false}
 function createQuote(type){const tpl=settings.templates&&settings.templates[type];
-  const q={id:uid(),number:'',archived:false,sysType:type,date:today(),recipient:'',total:'',showStamp:!!settings.stamp,
+  const q={id:uid(),owner:me?me.id:undefined,kind:can('cash')?'cash':'init',number:'',archived:false,sysType:type,date:today(),recipient:'',total:'',showStamp:!!settings.stamp,
   notes:tpl?JSON.parse(JSON.stringify(tpl.notes||[])):(settings.defaultNotes||[]).map(n=>({...n})),
   items:tpl?JSON.parse(JSON.stringify(tpl.items||[])):[{desc:'',type:'',size:'',qty:'',price:''}],createdAt:Date.now(),updatedAt:Date.now()};
   if(tpl&&tpl.total)q.total=tpl.total;
   persistQuote(q);setTab('draft');openQuote(q.id);if(settings.autoNumber===false)setTimeout(()=>$('#eNum').focus(),50)}
 $('#typeCancel').onclick=()=>{$('#typeModal').hidden=true};
-function archiveAndSave(btn){flush();
-  if(!cur.number){if(settings.autoNumber===false){toast('اكتب رقم العرض أولاً');show('edit');$('#eNum').focus();return}cur.number=takeNumber()}
+async function archiveAndSave(btn){flush();
+  if(!cur.number){if(settings.autoNumber===false){toast('اكتب رقم العرض أولاً');show('edit');$('#eNum').focus();return}cur.number=await takeNo()}
   if(numberUsed(cur.number,cur.id)){toast('هذا الرقم مستخدم في عرض آخر. غيّره من شاشة التعديل.');return}
   cur.archived=true;cur.archivedAt=Date.now();cur.updatedAt=Date.now();persistQuote(JSON.parse(JSON.stringify(cur)));
   $('#pvScale').innerHTML=pvHtml(cur);setTimeout(pvDz,0);refit();$('#arcBtn').hidden=true;$('#doneBtn').hidden=false;$('#barTitle').textContent='معاينة العرض '+toLatin(cur.number);
@@ -754,7 +809,7 @@ function fillEditor(){setTimeout(dzUI,0);
   $('#arcNote').textContent=cur.archived?'✓ مؤرشف بالتسلسل '+toLatin(cur.number):'مسودة: يأخذ التسلسل عند «أرشفة وحفظ PDF» من شاشة المعاينة';
   $('#numHint').textContent=numberUsed(cur.number,cur.id)?'هذا الرقم مستخدم في عرض آخر':'';$('#eTo').value=cur.recipient||'';$('#eTitle').value=cur.title||'';$('#eNum').value=toLatin(cur.number);$('#eDate').value=cur.date||'';$('#eTotal').value=fmtTotal(cur.total);
   $('#eStamp').checked=!!cur.showStamp;$('#eManual').checked=!!cur.manualTotal;syncTotal();$('#stampHint').textContent=settings.stamp?'':'لم تُرفع صورة ختم بعد. ارفعها من الإعدادات، أو اترك المربع فارغاً للختم باليد.';
-  $('#delConfirm').hidden=true;$('#savedLbl').textContent='';renderItems();renderNotes();
+  $('#delConfirm').hidden=true;$('#savedLbl').textContent='';renderItems();renderNotes();calcUI();initUI();
 }
 function renderItems(){
   const box=$('#items');box.innerHTML='';
@@ -767,7 +822,7 @@ function renderItems(){
      '<div class="field"><label for="s'+i+'">الحجم</label><input class="inp" id="s'+i+'" data-k="size"></div>'+
      '<div class="field"><label for="c'+i+'">العدد</label><input class="inp" id="c'+i+'" data-k="qty" list="qtyList"></div>'+
      '<div class="field"><label for="p'+i+'">سعر المفرد</label><input class="inp ltr" id="p'+i+'" data-k="price" inputmode="decimal"></div></div>';
-    d.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;el.value=k==='price'?fmtTotal(it.price):(it[k]||'');
+    d.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;el.value=k==='price'?fmtTotal(it.price):(it[k]||'');if(k==='price'&&!can('editPrice'))el.readOnly=true;
       el.addEventListener('input',()=>{it[k]=k==='price'?liveNum(el):el.value;if(el.tagName==='TEXTAREA')autoGrow(el);if(k==='price'||k==='qty')syncTotal();touch()});
       if(k==='price')el.addEventListener('blur',()=>{el.value=fmtTotal(it.price)})});
     d.querySelector('[data-a=up]').onclick=()=>{if(i>0){cur.items.splice(i-1,0,cur.items.splice(i,1)[0]);renderItems();touch()}};
@@ -789,8 +844,8 @@ function renderNotes(){noteEditor(cur.notes,$('#notes'),touch)}
 /* editor bindings */
 $('#eTo').addEventListener('input',e=>{cur.recipient=e.target.value;touch()});
 $('#eTitle').addEventListener('input',e=>{cur.title=e.target.value;touch()});
-$('#eHasDz').addEventListener('change',e=>{cur.hasDesign=e.target.checked;
-  if(cur.hasDesign&&!cur.number){cur.number=takeNumber();$('#eNum').value=toLatin(cur.number);if(cur.number)toast('أُعطي العرض والتصميم الرقم '+toLatin(cur.number))}
+$('#eHasDz').addEventListener('change',async e=>{cur.hasDesign=e.target.checked;
+  if(cur.hasDesign&&!cur.number){cur.number=await takeNo();$('#eNum').value=toLatin(cur.number);if(cur.number)toast('أُعطي العرض والتصميم الرقم '+toLatin(cur.number))}
   touch();flush();dzUI()});
 let dzFor=null;
 $('#dzOpen').onclick=async()=>{flush();const W=await ensureDesigner();if(!W){toast('تعذّر فتح برنامج تصميم الألواح.');return}
@@ -815,7 +870,7 @@ $('#addItem').onclick=()=>{cur.items.push({desc:'',type:'',size:'',qty:'',price:
 $('#addNote').onclick=()=>{cur.notes.push({text:'',hl:false});renderNotes();touch();const ts=$('#notes').querySelectorAll('textarea');ts[ts.length-1].focus()};
 $('#resetNotes').onclick=()=>{cur.notes=(settings.defaultNotes||[]).map(n=>({...n}));renderNotes();touch()};
 $('#dupBtn').onclick=()=>{flush();const q=JSON.parse(JSON.stringify(cur));q.id=uid();q.number='';q.archived=false;delete q.archivedAt;q.date=today();q.createdAt=q.updatedAt=Date.now();persistQuote(q);openQuote(q.id);toast('تم إنشاء نسخة برقم '+q.number)};
-function syncTotal(){const auto=hasPrices(cur)&&!cur.manualTotal;const t=$('#eTotal');
+function syncTotal(){setTimeout(()=>{if(cur&&view==='edit')initUI()},0);const auto=hasPrices(cur)&&!cur.manualTotal;const t=$('#eTotal');
   $('#manualWrap').hidden=!hasPrices(cur);
   if(auto){cur.total=String(autoTotal(cur));t.value=fmtTotal(cur.total);t.readOnly=true;$('#totalHint').textContent='يُحسب تلقائياً: مجموع (العدد × سعر المفرد). المواد التي عددها «جملة» يُحسب سعرها مرة واحدة.'}
   else{t.readOnly=false;$('#totalHint').textContent=hasPrices(cur)?'':'اكتب المجموع، أو أدخل سعر كل مادة ليُحسب تلقائياً.'}}
@@ -927,7 +982,7 @@ function renderTpls(){const box=$('#tplList');box.innerHTML='';
   TYPES.forEach(t=>{const has=settings.templates&&settings.templates[t.id];const r=document.createElement('div');r.className='note-row';r.style.gridTemplateColumns='1fr auto';
     r.innerHTML='<div><b>'+esc(typeName(t.id))+'</b><div class="hint">'+(has?'نموذج محفوظ ('+(has.items||[]).length+' مواد)':'لا يوجد نموذج')+'</div></div>'+(has?'<button class="btn ghost">حذف النموذج</button>':'');
     const d=r.querySelector('button');if(d)d.onclick=()=>{delete settings.templates[t.id];persistSettings();renderTpls()};box.appendChild(r)})}
-function renderSettings(){$('#sContract').value=settings.contractText||CONTRACT_DEFAULT;renderTpls();$('#sStampPos').value=settings.stampPos||'right';
+function renderSettings(){renderCatalog();$('#sContract').value=settings.contractText||CONTRACT_DEFAULT;renderTpls();$('#sStampPos').value=settings.stampPos||'right';
   const s=settings;$('#sName').value=s.companyName;$('#sSub').value=s.companySub;$('#sLat').value=s.latinName;$('#sAddr').value=s.address;$('#sAuto').checked=s.autoNumber!==false;$('#sNext').value=nextNumber();$('#sNext').disabled=s.autoNumber===false;$('#sWm').checked=!!s.watermark;$('#sLogoW').checked=s.logoWhite!==false;$('#logoThumb').classList.toggle('whiten',!!s.logo&&s.logoWhite!==false);
   $('#logoThumb').innerHTML='<img src="'+esc(s.logo||IMG_LOGO)+'" alt="">';
   $('#stampThumb').innerHTML=s.stamp?'<img src="'+esc(stampSrc(s))+'" alt="">':'<span class="hint">لا يوجد</span>';
@@ -1056,6 +1111,237 @@ async function exportExcel(btn){
 }
 $('#xlsBtn').onclick=e=>exportExcel(e.currentTarget);
 
+/* ---------- catalog, sizing, initiative (installments), users ---------- */
+const CAT_DEF={inv:[],bat:[],pan:[],ext:[]};
+if(!settings.catalog)settings.catalog=JSON.parse(JSON.stringify(CAT_DEF));
+for(const k in CAT_DEF)if(!settings.catalog[k])settings.catalog[k]=[];
+if(!settings.initRules)settings.initRules={brokerPct:'5',bankPct:'3',years:'1,2,3,4,5',terms:'يُشترط تقديم المستمسكات الرسمية المطلوبة من المصرف.\nيبدأ القسط الأول بعد شهر من تاريخ التنصيب.\nلا يحق للزبون التنازل عن المنظومة قبل تسديد كامل الأقساط.'};
+if(!settings.calc)settings.calc={chargeHours:'6'};
+if(!settings.users)settings.users=[];
+const CAT_FIELDS={
+  inv:{t:'الإنفرترات',f:[['name','الاسم / الماركة'],['size','الحجم (مثلاً 6 kw)'],['maxAmp','أعلى أمبير يتحمله','n'],['price','السعر','n'],['desc','الوصف في العرض','t']]},
+  bat:{t:'البطاريات',f:[['name','الاسم / الماركة'],['size','الحجم (مثلاً 15 kw)'],['amps','الأمبير الذي تعطيه','n'],['hours','لمدة كم ساعة','n'],['price','السعر','n'],['desc','الوصف في العرض','t']]},
+  pan:{t:'الألواح',f:[['name','الاسم / الماركة'],['watt','القدرة (واط)','n'],['amps','الأمبير الذي يعطيه اللوح','n'],['price','السعر','n'],['desc','الوصف في العرض','t']]},
+  ext:{t:'مواد أخرى (هيكل، أسلاك، بوردات…)',f:[['desc','الوصف في العرض','t'],['qty','العدد الافتراضي (رقم أو جملة)'],['price','السعر','n'],['perPanel','العدد = عدد الألواح','c'],['auto','تُضاف تلقائياً مع الحساب','c']]}};
+const N=v=>{const n=parseFloat(toLatin(String(v??'')).replace(/,/g,''));return isNaN(n)?0:n};
+
+/* ---- users & permissions ---- */
+async function hashCode(u,c){const s='alwadaq|'+String(u).trim().toLowerCase()+'|'+String(c);
+  try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+  catch(e){let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))|0;return 'x'+h}}
+let me=null;
+const usersOn=()=>cloudOn()||(settings.users||[]).some(u=>u.role==='admin');
+const isAdmin=()=>!usersOn()||!!(me&&me.role==='admin');
+const can=p=>isAdmin()||!!(me&&me.perms&&me.perms[p]);
+function restoreSession(){if(cloudOn())return;const s=LS.get('session',null);me=null;if(s&&usersOn()){const u=settings.users.find(x=>x.id===s.id&&x.hash===s.hash);if(u)me=u}}
+function applyAuth(){restoreSession();const need=usersOn()&&!me;$('#vLogin').hidden=!need;document.body.classList.toggle('locked',need);
+  $('#settingsBtn').hidden=!isAdmin()||view!=='list';$('#logoutBtn').hidden=!(usersOn()&&me);$('#whoLbl').textContent=me?me.name||me.username:'';if(!need)renderList()}
+$('#loginBtn').onclick=async()=>{const un=$('#lUser').value.trim(),cd=$('#lCode').value;
+  if(cloudOn()){$('#loginBtn').disabled=true;try{if(await cloudLogin(un,cd)){$('#lCode').value='';$('#lErr').textContent='';applyAuth();show('list')}}finally{$('#loginBtn').disabled=false}return}const h=await hashCode(un,cd);
+  const u=(settings.users||[]).find(x=>x.username.trim().toLowerCase()===un.toLowerCase()&&x.hash===h);
+  if(!u){$('#lErr').textContent='اسم المستخدم أو الرمز غير صحيح.';return}
+  LS.set('session',{id:u.id,hash:u.hash});$('#lCode').value='';$('#lErr').textContent='';applyAuth();show('list')};
+$('#lCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#loginBtn').click()});
+$('#logoutBtn').onclick=async()=>{if(sb){LS.set('cme',null);await sb.auth.signOut().catch(()=>{});cloudReady=false}LS.set('session',null);me=null;show('list');applyAuth()};
+const visibleQuote=q=>can('viewAll')||(me&&q.owner===me.id);
+
+/* ---- admin: catalog editor ---- */
+function renderCatalog(){const box=$('#catBox');box.innerHTML='';
+  for(const k in CAT_FIELDS){const sec=document.createElement('div');sec.className='cat-sec';const C=CAT_FIELDS[k];
+    sec.innerHTML='<h3>'+C.t+' <small>('+settings.catalog[k].length+')</small></h3>';
+    settings.catalog[k].forEach((it,i)=>{const r=document.createElement('div');r.className='cat-row';
+      r.innerHTML=C.f.map(([f,l,ty])=>ty==='c'?'<label class="chk"><input type="checkbox" data-f="'+f+'"> '+l+'</label>':
+        '<div class="field'+(ty==='t'?' wide':'')+'"><label>'+l+'</label>'+(ty==='t'?'<textarea class="inp" rows="2" data-f="'+f+'"></textarea>':'<input class="inp'+(ty==='n'?' ltr':'')+'" data-f="'+f+'"'+(ty==='n'?' inputmode="decimal"':'')+'>')+'</div>').join('')+
+        '<button class="btn ghost del-cat" type="button">حذف</button>';
+      r.querySelectorAll('[data-f]').forEach(el=>{const f=el.dataset.f;if(el.type==='checkbox')el.checked=!!it[f];else el.value=f==='price'?fmtTotal(it[f]||''):(it[f]??'');
+        el.addEventListener(el.type==='checkbox'?'change':'input',()=>{it[f]=el.type==='checkbox'?el.checked:(f==='price'?liveNum(el):el.value);persistSettings()})});
+      r.querySelector('.del-cat').onclick=()=>{settings.catalog[k].splice(i,1);persistSettings();renderCatalog()};
+      sec.appendChild(r)});
+    const add=document.createElement('button');add.className='btn';add.type='button';add.textContent='إضافة إلى '+C.t;
+    add.onclick=()=>{settings.catalog[k].push(k==='ext'?{qty:'جملة',auto:true}:{});persistSettings();renderCatalog()};sec.appendChild(add);box.appendChild(sec)}
+  $('#cChg').value=settings.calc.chargeHours||'';
+  const R=settings.initRules;$('#rBroker').value=R.brokerPct;$('#rBank').value=R.bankPct;$('#rYears').value=R.years;$('#rTerms').value=R.terms;
+  renderUsers()}
+$('#cChg').addEventListener('input',e=>{settings.calc.chargeHours=e.target.value;persistSettings()});
+[['#rBroker','brokerPct'],['#rBank','bankPct'],['#rYears','years'],['#rTerms','terms']].forEach(([id,k])=>$(id).addEventListener('input',e=>{settings.initRules[k]=e.target.value;persistSettings()}));
+
+/* ---- admin: users ---- */
+const PERMS=[['cash','عروض النقد'],['init','عروض المبادرة'],['editPrice','تعديل أسعار المواد داخل العرض'],['viewAll','رؤية عروض كل المستخدمين']];
+function renderUsers(){$('#nuForm').hidden=!cloudOn();$('#usrAdd').textContent=cloudOn()?'إنشاء المستخدم':'إضافة مستخدم';if(cloudOn())return renderCloudUsers();const box=$('#usrList');box.innerHTML='';
+  if(!settings.users.length)box.innerHTML='<p class="hint">لا يوجد مستخدمون. أضف حساب المدير أولاً، وبعدها يطلب البرنامج تسجيل الدخول.</p>';
+  settings.users.forEach((u,i)=>{const r=document.createElement('div');r.className='cat-row';
+    r.innerHTML='<div class="field"><label>الاسم</label><input class="inp" data-u="name"></div><div class="field"><label>اسم الدخول</label><input class="inp ltr" data-u="username"></div>'+
+      '<div class="field"><label>الصلاحية</label><select class="inp" data-u="role"><option value="user">مستخدم</option><option value="admin">مدير النظام</option></select></div>'+
+      '<div class="field"><label>رمز جديد (اتركه فارغاً لعدم التغيير)</label><input class="inp ltr" data-u="code" type="password" autocomplete="new-password"></div>'+
+      '<div class="perms wide">'+PERMS.map(([p,l])=>'<label class="chk"><input type="checkbox" data-p="'+p+'"> '+l+'</label>').join('')+'</div>'+
+      '<button class="btn ghost del-cat" type="button">حذف</button>';
+    r.querySelector('[data-u=name]').value=u.name||'';r.querySelector('[data-u=username]').value=u.username||'';r.querySelector('[data-u=role]').value=u.role||'user';
+    r.querySelectorAll('[data-p]').forEach(c=>{c.checked=!!(u.perms&&u.perms[c.dataset.p]);c.disabled=u.role==='admin';c.onchange=()=>{u.perms=u.perms||{};u.perms[c.dataset.p]=c.checked;persistSettings()}});
+    r.querySelector('[data-u=name]').oninput=e=>{u.name=e.target.value;persistSettings()};
+    r.querySelector('[data-u=username]').onchange=async e=>{u.username=e.target.value.trim();u.hash='';persistSettings();toast('غيّرت اسم الدخول، فاكتب له رمزاً جديداً.')};
+    r.querySelector('[data-u=role]').onchange=e=>{if(u.role==='admin'&&e.target.value!=='admin'&&settings.users.filter(x=>x.role==='admin').length<2){e.target.value='admin';toast('يجب أن يبقى مدير واحد على الأقل.');return}u.role=e.target.value;persistSettings();renderUsers()};
+    r.querySelector('[data-u=code]').onchange=async e=>{if(!e.target.value)return;if(!u.username){toast('اكتب اسم الدخول أولاً');return}u.hash=await hashCode(u.username,e.target.value);e.target.value='';persistSettings();toast('تم حفظ الرمز');
+      if(u.role==='admin'&&!me){me=u;LS.set('session',{id:u.id,hash:u.hash})}};
+    r.querySelector('.del-cat').onclick=()=>{if(u.role==='admin'&&settings.users.filter(x=>x.role==='admin').length<2&&settings.users.length>1){toast('لا يمكن حذف آخر مدير.');return}
+      if(me&&me.id===u.id){toast('لا يمكنك حذف حسابك وأنت داخل به.');return}settings.users.splice(i,1);persistSettings();renderUsers()};
+    box.appendChild(r)})}
+$('#usrAdd').onclick=()=>{if(cloudOn())return cloudAddUser();const first=!settings.users.length;settings.users.push({id:uid(),name:'',username:'',hash:'',role:first?'admin':'user',perms:{cash:true,init:false,editPrice:false,viewAll:false}});persistSettings();renderUsers();
+  if(first)toast('هذا حساب المدير. اكتب اسم الدخول والرمز.')};
+
+/* ---- sizing calculator ---- */
+function pickBest(list,needFn){let best=null;for(const it of list){const n=needFn(it);if(!(n>0)||!isFinite(n))continue;const cost=n*N(it.price);
+  if(!best||cost<best.cost||(cost===best.cost&&n<best.n))best={it,n,cost}}return best}
+function sizeSystem(day,night,hrs){const C=settings.catalog,out={items:[],lines:[]};
+  const peak=Math.max(day,night);
+  const inv=pickBest(C.inv.filter(x=>N(x.maxAmp)>0),x=>Math.ceil(peak/N(x.maxAmp)));
+  const need=night*hrs;
+  const bat=need>0?pickBest(C.bat.filter(x=>N(x.amps)*N(x.hours)>0),x=>Math.ceil(need/(N(x.amps)*N(x.hours)))):null;
+  const chg=Math.max(1,N(settings.calc.chargeHours)||6);const panReq=day+(need>0?need/chg:0);
+  const pan=panReq>0?pickBest(C.pan.filter(x=>N(x.amps)>0),x=>Math.ceil(panReq/N(x.amps))):null;
+  const row=(b,size)=>({desc:b.it.desc||b.it.name||'',type:b.it.name||'',size,qty:String(b.n),price:String(N(b.it.price)||'')});
+  if(pan){out.items.push(row(pan,pan.it.watt?pan.it.watt+' W':''));out.lines.push('الألواح: المطلوب '+fmtN(panReq)+' أمبير نهاراً ('+fmtN(day)+' للأحمال'+(need>0?' + '+fmtN(need/chg)+' لشحن البطاريات خلال '+chg+' ساعات':'')+') ÷ '+fmtN(N(pan.it.amps))+' أمبير للوح = '+pan.n+' لوح')}
+  else if(panReq>0)out.lines.push('⚠ لا توجد ألواح في قاعدة المواد.');
+  if(inv){out.items.push(row(inv,inv.it.size||''));out.lines.push('الإنفرتر: أعلى حمل '+fmtN(peak)+' أمبير → '+inv.n+' × '+(inv.it.name||'')+' (يتحمل '+fmtN(N(inv.it.maxAmp))+' أمبير)')}
+  else if(peak>0)out.lines.push('⚠ لا توجد إنفرترات في قاعدة المواد.');
+  if(bat){out.items.push(row(bat,bat.it.size||''));out.lines.push('البطاريات: '+fmtN(night)+' أمبير × '+fmtN(hrs)+' ساعة = '+fmtN(need)+' أمبير·ساعة ÷ ('+fmtN(N(bat.it.amps))+' × '+fmtN(N(bat.it.hours))+') = '+bat.n+' بطارية')}
+  else if(need>0)out.lines.push('⚠ لا توجد بطاريات في قاعدة المواد.');
+  const np=pan?pan.n:0;
+  for(const e of C.ext.filter(x=>x.auto)){const q=e.perPanel?String(np||1):(e.qty||'جملة');out.items.push({desc:e.desc||'',type:'',size:'',qty:q,price:String(N(e.price)||'')})}
+  return out}
+const fmtN=v=>{const r=Math.round(v*100)/100;return r.toLocaleString('en-US')};
+function calcUI(){const box=$('#calcBox');if(!box)return;const has=Object.values(settings.catalog).some(a=>a.length);box.hidden=!has;if(!cur)return;
+  const c=cur.calc||{};$('#kDay').value=c.day??'';$('#kNight').value=c.night??'';$('#kHrs').value=c.hrs??'';$('#kOut').textContent=c.lines?c.lines.join('\n'):''}
+['#kDay','#kNight','#kHrs'].forEach(id=>$(id).addEventListener('input',()=>{cur.calc=Object.assign(cur.calc||{},{day:$('#kDay').value,night:$('#kNight').value,hrs:$('#kHrs').value});touch()}));
+$('#kRun').onclick=()=>{const day=N($('#kDay').value),night=N($('#kNight').value),hrs=N($('#kHrs').value);
+  if(!(day>0||night>0)){toast('اكتب الأمبيرات المطلوبة نهاراً أو ليلاً');return}
+  const r=sizeSystem(day,night,hrs);if(!r.items.length){toast('لا توجد مواد مناسبة في قاعدة المواد');$('#kOut').textContent=r.lines.join('\n');return}
+  cur.items=r.items;cur.manualTotal=false;cur.calc={day:$('#kDay').value,night:$('#kNight').value,hrs:$('#kHrs').value,lines:r.lines};
+  $('#kOut').textContent=r.lines.join('\n');renderItems();syncTotal();initUI();touch();toast('تم حساب المواد وإضافتها إلى العرض')};
+
+/* ---- initiative (installments) ---- */
+const yTxt=y=>y===1?'سنة واحدة':y===2?'سنتان':y+(y<=10?' سنوات':' سنة');
+const yearsList=()=>String(settings.initRules.years||'').split(/[,،\s]+/).map(Number).filter(n=>n>0);
+function instCalc(q){const T=N(q.total);const y=N(q.years);if(!(T>0)||!(y>0))return null;const R=settings.initRules;
+  const bp=N(q.brokerPct??R.brokerPct),kp=N(q.bankPct??R.bankPct);
+  const wb=T*(1+bp/100),bank=wb*kp/100*y,fin=wb+bank,m=Math.round(y*12);
+  return {T,y,m,bp,kp,broker:wb-T,wb,bank,fin:Math.round(fin),monthly:Math.ceil(fin/m)}}
+function initUI(){if(!cur)return;const k=cur.kind||'cash';$('#eKind').value=k;
+  [...$('#eKind').options].forEach(o=>o.disabled=!can(o.value==='init'?'init':'cash'));
+  $('#instCard').hidden=k!=='init';if(k!=='init')return;
+  const ys=yearsList();$('#eYears').innerHTML='<option value="">اختر</option>'+ys.map(y=>'<option value="'+y+'">'+yTxt(y)+' ('+y*12+' شهراً)</option>').join('');$('#eYears').value=cur.years||'';
+  const R=settings.initRules;$('#eBroker').value=cur.brokerPct??R.brokerPct;$('#eBank').value=cur.bankPct??R.bankPct;
+  $('#eBroker').readOnly=$('#eBank').readOnly=!isAdmin();
+  const c=instCalc(cur);$('#instOut').innerHTML=c?
+    '<table class="inst-t"><tr><td>مبلغ المنظومة</td><td>'+fmtN(c.T)+'</td></tr><tr><td>نسبة الوسيط '+c.bp+'%</td><td>'+fmtN(Math.round(c.broker))+'</td></tr><tr><td>المجموع بعد الوسيط</td><td>'+fmtN(Math.round(c.wb))+'</td></tr>'+
+    '<tr><td>نسبة المصرف '+c.kp+'% سنوياً × '+yTxt(c.y)+'</td><td>'+fmtN(Math.round(c.bank))+'</td></tr><tr class="b"><td>المبلغ الكلي بالتقسيط</td><td>'+fmtN(c.fin)+'</td></tr><tr class="b"><td>القسط الشهري ('+c.m+' شهراً)</td><td>'+fmtN(c.monthly)+'</td></tr></table>':
+    '<p class="hint">اختر مدة التقسيط، وتأكد من وجود المجموع الكلي.</p>'}
+$('#eKind').addEventListener('change',e=>{cur.kind=e.target.value;if(cur.kind==='init'&&!cur.years){const ys=yearsList();cur.years=ys[0]?String(ys[0]):''}touch();initUI()});
+$('#eYears').addEventListener('change',e=>{cur.years=e.target.value;touch();initUI()});
+$('#eBroker').addEventListener('input',e=>{cur.brokerPct=e.target.value;touch();initUI()});
+$('#eBank').addEventListener('input',e=>{cur.bankPct=e.target.value;touch();initUI()});
+function instSheet(q){if((q.kind||'cash')!=='init')return '';const c=instCalc(q);const terms=String(settings.initRules.terms||'').split('\n').map(s=>s.trim()).filter(Boolean);
+  return '<div class="sh-inst"><div class="sh-notes-t">تفاصيل التقسيط (عرض المبادرة)</div>'+(c?'<div class="sh-inst-g">'+
+    '<div class="sh-box"><div class="l">مدة التقسيط</div><div class="v">'+yTxt(c.y)+'</div></div>'+
+    '<div class="sh-box"><div class="l">عدد الأشهر</div><div class="v num">'+c.m+'</div></div>'+
+    '<div class="sh-box"><div class="l">المبلغ الكلي بالتقسيط</div><div class="v num">'+fmtN(c.fin)+'</div></div>'+
+    '<div class="sh-box hl"><div class="l">القسط الشهري</div><div class="v num">'+fmtN(c.monthly)+'</div></div></div>':'')+
+    (terms.length?'<div class="sh-notes" style="margin-top:8px">'+terms.map((t,i)=>'<div class="sh-note"><span class="no">'+(i+1)+'</span><div>'+esc(t)+'</div></div>').join('')+'</div>':'')+'</div>'}
+
+/* ---------- shared online database (Supabase) ---------- */
+const SUPA={url:'/*SUPA_URL*/',key:'/*SUPA_KEY*/'};
+let sb=null,cloudReady=false;
+const cloudOn=()=>!!(SUPA.url&&SUPA.key&&!/\/\*/.test(SUPA.url)&&window.supabase&&window.supabase.createClient);
+const emailOf=u=>String(u).trim().toLowerCase().replace(/[^a-z0-9._-]/g,c=>'_'+c.charCodeAt(0).toString(16))+'@alwadaq.app';
+const pwOf=c=>'aq#'+String(c)+'#aq';
+const SHARED_SKIP=['users','ver'];
+function sharedSettings(){const o={};for(const k in settings)if(!SHARED_SKIP.includes(k))o[k]=settings[k];return o}
+const cloudT={};
+function cloudLater(key,fn,ms){clearTimeout(cloudT[key]);cloudT[key]=setTimeout(()=>{fn().then(r=>{if(r&&r.error){console.warn(r.error);toast('تعذّر الحفظ في قاعدة البيانات المشتركة: '+(r.error.message||''))}}).catch(e=>{console.warn(e)})},ms||700)}
+if(cloudOn()){
+  sb=window.supabase.createClient(SUPA.url,SUPA.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'qa-auth'}});
+  const _pq=persistQuote,_rq=removeQuote,_ps=persistSettings,_pi=persistInstall,_ri=removeInstall;
+  persistQuote=function(q){if(!q.owner&&me)q.owner=me.id;_pq(q);if(!cloudReady)return;cloudLater('q'+q.id,()=>sb.from('quotes').upsert({id:q.id,owner:q.owner||me.id,data:q,updated_at:new Date().toISOString()}))};
+  removeQuote=function(id){_rq(id);if(cloudReady)sb.from('quotes').delete().eq('id',id).then(()=>{})};
+  persistInstall=function(r){if(!r.owner&&me)r.owner=me.id;_pi(r);if(!cloudReady)return;cloudLater('i'+r.id,()=>sb.from('installs').upsert({id:r.id,owner:r.owner||me.id,data:r,updated_at:new Date().toISOString()}))};
+  removeInstall=function(id){_ri(id);if(cloudReady)sb.from('installs').delete().eq('id',id).then(()=>{})};
+  persistSettings=function(){_ps();if(cloudReady&&isAdmin())cloudLater('s',()=>sb.from('app_settings').update({data:sharedSettings(),updated_at:new Date().toISOString()}).eq('id',1),900)};
+}
+async function takeNo(){if(settings.autoNumber===false)return '';
+  if(cloudReady){const {data,error}=await sb.rpc('next_quote_no',{start_at:parseInt(settings.startNumber||1128,10)||1128});if(!error&&data!=null)return String(data);toast('تعذّر أخذ رقم من القاعدة المشتركة، استُخدم رقم محلي.')}
+  return takeNumber()}
+async function cloudLoad(){
+  const netErr=e=>e&&/fetch|network|timeout|offline/i.test((e.message||'')+(e.name||''));
+  const gu=await sb.auth.getUser();if(netErr(gu.error))throw gu.error;const uid0=gu.data&&gu.data.user;if(!uid0)return false;
+  const {data:prof,error:pe}=await sb.from('profiles').select('*').eq('id',uid0.id).single();
+  if(netErr(pe))throw pe;
+  if(pe||!prof||!prof.active){await sb.auth.signOut();$('#lErr').textContent=prof&&!prof.active?'هذا الحساب موقوف. راجع مدير النظام.':'تعذّر قراءة بيانات الحساب.';return false}
+  me=prof;LS.set('cme',prof);
+  const {data:st}=await sb.from('app_settings').select('data').eq('id',1).single();
+  const sd=st&&st.data||{};
+  if(Object.keys(sd).length){const keep={users:settings.users};settings=Object.assign({},DEFAULT_SETTINGS,settings,sd,keep);LS.set('settings',settings)}
+  const {data:qs}=await sb.from('quotes').select('id,owner,data');const remote={};(qs||[]).forEach(r=>{remote[r.id]=Object.assign({},r.data,{owner:r.owner})});
+  const ups=[];
+  for(const id in quotes){if(id==='sample1128')continue;const l=quotes[id],r=remote[id];
+    if(!r&&(!l.owner||l.owner===me.id)){l.owner=me.id;remote[id]=l;ups.push({id,owner:me.id,data:l,updated_at:new Date().toISOString()})}
+    else if(r&&(l.updatedAt||0)>(r.updatedAt||0)&&(r.owner===me.id||me.role==='admin')){remote[id]=Object.assign({},l,{owner:r.owner});ups.push({id,owner:r.owner,data:remote[id],updated_at:new Date().toISOString()})}}
+  if(ups.length)await sb.from('quotes').upsert(ups);
+  quotes=remote;LS.set('quotes',quotes);
+  const {data:is}=await sb.from('installs').select('id,owner,data');const ri={};(is||[]).forEach(r=>{ri[r.id]=Object.assign({},r.data,{owner:r.owner})});
+  const iu=[];for(const id in installs){if(!ri[id]&&(!installs[id].owner||installs[id].owner===me.id)){installs[id].owner=me.id;ri[id]=installs[id];iu.push({id,owner:me.id,data:installs[id]})}}
+  if(iu.length)await sb.from('installs').upsert(iu);installs=ri;LS.set('installs',installs);
+  if(me.role==='admin'&&!Object.keys(sd).length)await sb.from('app_settings').update({data:sharedSettings()}).eq('id',1);
+  cloudReady=true;return true}
+async function cloudLogin(un,cd){const {error}=await sb.auth.signInWithPassword({email:emailOf(un),password:pwOf(cd)});
+  if(error){$('#lErr').textContent=/fetch|network/i.test(error.message)?'لا يوجد اتصال بالإنترنت.':'اسم المستخدم أو الرمز غير صحيح.';return false}
+  return cloudLoad()}
+async function cloudStart(){if(!sb)return;$('#lFirst').hidden=false;
+  const {data}=await sb.auth.getSession();if(data&&data.session){try{if(await cloudLoad()){applyAuth();show('list');return}}catch(e){const c=LS.get('cme',null);if(c&&c.active!==false){me=c;applyAuth();show('list');toast('لا يوجد اتصال بالإنترنت: تعمل الآن على النسخة المحفوظة في الجهاز.');
+    const retry=setInterval(async()=>{try{if(await cloudLoad()){clearInterval(retry);applyAuth();if(view==='list')renderList();toast('تم الاتصال بقاعدة البيانات المشتركة.')}}catch(e){}},30000);return}}}
+  me=null;applyAuth()}
+/* first admin sign-up (only works while no account exists: the database makes the first account the admin) */
+$('#lFirst').onclick=async()=>{const un=$('#lUser').value.trim(),cd=$('#lCode').value;
+  if(!un||cd.length<4){$('#lErr').textContent='اكتب اسم المستخدم ورمزاً من 4 أحرف على الأقل.';return}
+  const {data,error}=await sb.auth.signUp({email:emailOf(un),password:pwOf(cd),options:{data:{username:un,name:un}}});
+  if(error){$('#lErr').textContent='تعذّر إنشاء الحساب: '+error.message;return}
+  if(!data.session){$('#lErr').textContent='أُنشئ الحساب، لكن تأكيد البريد مفعّل في Supabase. أطفئه من Authentication ثم سجّل الدخول.';return}
+  if(await cloudLoad()){if(me.role!=='admin')toast('أُنشئ حساب مستخدم عادي. حساب المدير موجود مسبقاً.');applyAuth();show('list')}};
+/* pull other users' changes: when returning to the list, when the app comes back to the screen, and every minute */
+let pullAt=0,pulling=false;
+async function cloudPull(force){if(!cloudReady||pulling||(!force&&Date.now()-pullAt<5000))return;pulling=true;pullAt=Date.now();
+  try{const [{data:qs,error:qe},{data:is},{data:st}]=await Promise.all([sb.from('quotes').select('id,owner,data'),sb.from('installs').select('id,owner,data'),sb.from('app_settings').select('data').eq('id',1).single()]);
+    if(qe)return;const nq={};(qs||[]).forEach(r=>{const l=quotes[r.id];nq[r.id]=l&&(l.updatedAt||0)>(r.data.updatedAt||0)?l:Object.assign({},r.data,{owner:r.owner})});
+    if(cur&&cur.id&&quotes[cur.id]&&!nq[cur.id])nq[cur.id]=quotes[cur.id];
+    quotes=nq;LS.set('quotes',quotes);
+    const ni={};(is||[]).forEach(r=>{const l=installs[r.id];ni[r.id]=l&&(l.updatedAt||0)>(r.data.updatedAt||0)?l:Object.assign({},r.data,{owner:r.owner})});installs=ni;LS.set('installs',installs);
+    if(st&&st.data&&Object.keys(st.data).length&&!isAdmin()){settings=Object.assign({},DEFAULT_SETTINGS,settings,st.data,{users:settings.users});LS.set('settings',settings)}
+    if(view==='list')renderList();
+  }catch(e){console.log(e)}finally{pulling=false}}
+if(cloudOn()){const _show=show;show=function(v){_show(v);if(v==='list')cloudPull()};
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPull(true)});setInterval(()=>cloudPull(true),60000)}
+/* admin: users stored in the database */
+async function renderCloudUsers(){const box=$('#usrList');box.innerHTML='<p class="hint">جارٍ تحميل المستخدمين…</p>';
+  const {data,error}=await sb.from('profiles').select('*').order('created_at');if(error){box.innerHTML='<p class="hint">تعذّر التحميل: '+esc(error.message)+'</p>';return}
+  box.innerHTML='';
+  data.forEach(u=>{const r=document.createElement('div');r.className='cat-row';
+    r.innerHTML='<div class="field"><label>الاسم</label><input class="inp" data-u="name"></div><div class="field"><label>اسم الدخول</label><input class="inp ltr" data-u="username" readonly></div>'+
+      '<div class="field"><label>الصلاحية</label><select class="inp" data-u="role"><option value="user">مستخدم</option><option value="admin">مدير النظام</option></select></div>'+
+      '<div class="field"><label>رمز جديد</label><input class="inp ltr" data-u="code" type="password" autocomplete="new-password"></div>'+
+      '<div class="perms wide">'+PERMS.map(([p,l])=>'<label class="chk"><input type="checkbox" data-p="'+p+'"> '+l+'</label>').join('')+'<label class="chk"><input type="checkbox" data-active> الحساب فعّال</label></div>';
+    const upd=async patch=>{const {error}=await sb.from('profiles').update(patch).eq('id',u.id);if(error)toast('تعذّر الحفظ: '+error.message);else{Object.assign(u,patch);toast('تم الحفظ')}};
+    r.querySelector('[data-u=name]').value=u.name||'';r.querySelector('[data-u=username]').value=u.username;r.querySelector('[data-u=role]').value=u.role;
+    r.querySelectorAll('[data-p]').forEach(c=>{c.checked=!!(u.perms||{})[c.dataset.p];c.disabled=u.role==='admin';c.onchange=()=>upd({perms:Object.assign({},u.perms,{[c.dataset.p]:c.checked})})});
+    const ac=r.querySelector('[data-active]');ac.checked=u.active!==false;ac.disabled=u.id===me.id;ac.onchange=()=>upd({active:ac.checked});
+    r.querySelector('[data-u=name]').onchange=e=>upd({name:e.target.value});
+    r.querySelector('[data-u=role]').onchange=e=>{if(u.id===me.id){e.target.value=u.role;toast('لا يمكنك تغيير صلاحيتك أنت.');return}upd({role:e.target.value}).then(renderCloudUsers)};
+    r.querySelector('[data-u=code]').onchange=async e=>{const c=e.target.value;if(c.length<4){toast('الرمز 4 أحرف على الأقل');return}
+      const {error}=await sb.rpc('admin_set_password',{uid:u.id,pw:pwOf(c)});e.target.value='';toast(error?'تعذّر تغيير الرمز: '+error.message:'تم تغيير الرمز')};
+    box.appendChild(r)})}
+async function cloudAddUser(){const un=$('#nuUser').value.trim(),cd=$('#nuCode').value;
+  if(!/^[A-Za-z0-9._-]{2,}$/.test(un)){toast('اسم الدخول بحروف إنكليزية أو أرقام');return}if(cd.length<4){toast('الرمز 4 أحرف على الأقل');return}
+  const tmp=window.supabase.createClient(SUPA.url,SUPA.key,{auth:{persistSession:false,autoRefreshToken:false,storageKey:'qa-tmp'}});
+  const {error}=await tmp.auth.signUp({email:emailOf(un),password:pwOf(cd),options:{data:{username:un,name:$('#nuName').value.trim()||un}}});
+  if(error){toast('تعذّر إنشاء المستخدم: '+error.message);return}$('#nuUser').value=$('#nuCode').value=$('#nuName').value='';toast('تم إنشاء المستخدم '+un+'. حدّد صلاحياته.');renderCloudUsers()}
+
 /* nav */
 $('#newBtn').onclick=newQuote;
 $('#settingsBtn').onclick=()=>{renderSettings();show('settings')};
@@ -1066,7 +1352,7 @@ let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clea
 window.addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 
 const dlist=document.createElement('datalist');dlist.id='qtyList';dlist.innerHTML='<option value="جملة"><option value="1"><option value="10">';document.body.appendChild(dlist);
-migrate();renderList();show('list');
+migrate();renderList();show('list');if(cloudOn())cloudStart();else applyAuth();
 $('#storeHint').textContent='العروض محفوظة على هذا الجهاز. استخدم «نسخة احتياطية» من الإعدادات لنقلها.';
 function whenClaude(cb,tries){if(window.claude&&window.claude.use)cb();else if((tries||0)<30)setTimeout(()=>whenClaude(cb,(tries||0)+1),100)}
 whenClaude(()=>{connectDb();window.claude.use('downloads').then(d=>{dl=d}).catch(()=>{})});
