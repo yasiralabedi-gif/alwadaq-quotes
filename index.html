@@ -38,7 +38,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   padding-block:6px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .cat-sec{display:grid;gap:10px;margin-bottom:16px}.cat-sec h3{margin:6px 0 0;font-size:16px}
 .cat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:end;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface-2)}
-.cat-row .wide{grid-column:1/-1}.cat-row .perms{display:flex;flex-wrap:wrap;gap:6px 16px}
+.cat-row .wide{grid-column:1/-1}.code-shown{border:2px solid #1d5797;border-radius:12px;padding:12px;background:#eef4fb;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.code-shown b{font-size:22px;direction:ltr;letter-spacing:2px}.u-badge{display:inline-block;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700}.u-on{background:#e3f5e9;color:#16794a}.u-off{background:#fde8e8;color:#b42318}.u-acts{display:flex;gap:8px;flex-wrap:wrap;grid-column:1/-1}.cat-row .perms{display:flex;flex-wrap:wrap;gap:6px 16px}
 .inst-t{width:100%;border-collapse:collapse;font-size:14px}.inst-t td{padding:6px 8px;border-bottom:1px solid var(--line)}.inst-t td:last-child{text-align:left;direction:ltr;font-weight:700}.inst-t tr.b td{font-weight:900;color:var(--accent,#1d5797)}
 .calc-out{white-space:pre-wrap;font-size:13px;line-height:1.7;margin:0}
 #vLogin{position:fixed;inset:0;z-index:40;background:var(--bg,#eef2f7);display:grid;place-items:center;padding:16px}
@@ -301,6 +301,7 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
   <button class="btn primary" id="dzSaveBar" hidden style="min-height:40px;padding:6px 14px;white-space:nowrap"><span id="dzSave">حفظ التصميم في العرض</span></button>
   <button class="dz-btn" id="designBtn" hidden>تصميم الألواح</button>
   <span class="who" id="whoLbl"></span><button class="dz-btn" id="logoutBtn" hidden>خروج</button>
+  <button class="icon-btn" id="usersBtn" aria-label="إدارة المستخدمين" title="إدارة المستخدمين"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></button>
   <button class="icon-btn" id="settingsBtn" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 </div></header>
 
@@ -416,16 +417,22 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
   <div class="pv-outer" id="pvOuter"><div class="pv-scale" id="pvScale"></div></div>
 </main>
 
-<!-- SETTINGS -->
-<main id="vSettings" class="wrap" hidden>
+<!-- USERS -->
+<main id="vUsers" class="wrap" hidden>
   <section class="card">
-    <h2>المستخدمون <small>مدير النظام فقط</small></h2>
+    <h2>إدارة المستخدمين <small>مدير النظام فقط</small></h2>
+    <p class="hint">لكل مستخدم: اسمه واسم دخوله وحالته وصلاحياته. لتغيير الرمز اكتب الرمز الجديد واضغط «تغيير الرمز». يظهر لك رمز كل مستخدم دائماً. الحسابات التي أُنشئت قبل هذه الخاصية يظهر رمزها «غير معروف» إلى أن تعيّن لها رمزاً جديداً.</p>
+    <div id="codeShown" class="code-shown" hidden></div>
     <div id="usrList" style="display:grid;gap:10px"></div>
+    <h3 style="margin:12px 0 4px;font-size:15px">إضافة مستخدم جديد</h3>
     <div class="cat-row" id="nuForm" hidden><div class="field"><label for="nuName">اسم المستخدم الجديد</label><input class="inp" id="nuName"></div>
       <div class="field"><label for="nuUser">اسم الدخول (إنكليزي)</label><input class="inp ltr" id="nuUser" autocomplete="off"></div>
-      <div class="field"><label for="nuCode">الرمز</label><input class="inp ltr" id="nuCode" type="password" autocomplete="new-password"></div></div>
+      <div class="field"><label for="nuCode">الرمز</label><input class="inp ltr" id="nuCode" autocomplete="off"></div></div>
     <button class="btn" id="usrAdd">إضافة مستخدم</button>
   </section>
+</main>
+<!-- SETTINGS -->
+<main id="vSettings" class="wrap" hidden>
   <section class="card">
     <h2>قاعدة المواد والأسعار <small>يستخدمها المستخدم عند إنشاء العرض</small></h2>
     <div id="catBox"></div>
@@ -767,10 +774,10 @@ function paginate(q,box){const p=sheetParts(q);
 /* ---------- views ---------- */
 let view='list',cur=null;
 function show(v){if(view==='settings'&&v!=='settings'&&setDirty())saveSettingsNow();view=v;$('#aSettings').hidden=v!=='settings';if(v==='settings')setUI();
-  for(const [id,name] of [['#vList','list'],['#vEdit','edit'],['#vPreview','preview'],['#vSettings','settings'],['#vInstall','install']])$(id).hidden=v!==name;$('#aInstall').hidden=v!=='install';$('#iDelC').hidden=true;$('#iDel').hidden=!(inst&&installs[inst.id]);
+  for(const [id,name] of [['#vList','list'],['#vEdit','edit'],['#vPreview','preview'],['#vSettings','settings'],['#vUsers','users'],['#vInstall','install']])$(id).hidden=v!==name;$('#aInstall').hidden=v!=='install';$('#iDelC').hidden=true;$('#iDel').hidden=!(inst&&installs[inst.id]);
   $('#newBtn').hidden=v!=='list';$('#aEdit').hidden=v!=='edit';$('#aPreview').hidden=v!=='preview';
-  $('#backBtn').hidden=v==='list';$('#settingsBtn').hidden=v!=='list'||!isAdmin();$('#logoutBtn').hidden=!(usersOn()&&me)||v!=='list';$('#designBtn').hidden=!(window.HAS_DESIGN&&v==='list');$('#vDesign').classList.toggle('off',v!=='design');
-  $('#barTitle').textContent={list:'عروض الأسعار',edit:'عرض رقم '+(cur?toLatin(cur.number):''),preview:'معاينة العرض '+(cur?toLatin(cur.number):''),settings:'الإعدادات',install:'تم التنفيذ',design:'تصميم الألواح'}[v];
+  $('#backBtn').hidden=v==='list';$('#settingsBtn').hidden=v!=='list'||!isAdmin();$('#usersBtn').hidden=v!=='list'||!isAdmin();$('#logoutBtn').hidden=!(usersOn()&&me)||v!=='list';$('#designBtn').hidden=!(window.HAS_DESIGN&&v==='list');$('#vDesign').classList.toggle('off',v!=='design');
+  $('#barTitle').textContent={list:'عروض الأسعار',edit:'عرض رقم '+(cur?toLatin(cur.number):''),preview:'معاينة العرض '+(cur?toLatin(cur.number):''),settings:'الإعدادات',users:'إدارة المستخدمين',install:'تم التنفيذ',design:'تصميم الألواح'}[v];
   window.scrollTo(0,0);
 }
 let listTab='arc';
@@ -1182,12 +1189,14 @@ $('#cChg').addEventListener('input',e=>{settings.calc.chargeHours=e.target.value
 
 /* ---- admin: users ---- */
 const PERMS=[['cash','عروض النقد'],['init','عروض المبادرة'],['editPrice','تعديل أسعار المواد داخل العرض'],['viewAll','رؤية عروض كل المستخدمين']];
+function showNewCode(name,code){const b=$('#codeShown');b.hidden=false;b.innerHTML='<span>الرمز الجديد لـ <strong></strong>:</span><b></b><button class="btn" type="button">نسخ</button><span class="hint">ويبقى ظاهراً في بطاقة المستخدم.</span>';b.querySelector('strong').textContent=name;b.querySelector('b').textContent=code;
+  b.querySelector('button').onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(code):Promise.reject()).then(()=>toast('تم النسخ')).catch(()=>toast('انسخ الرمز يدوياً'))};b.scrollIntoView({block:'center'})}
 function renderUsers(){$('#nuForm').hidden=!cloudOn();$('#usrAdd').textContent=cloudOn()?'إنشاء المستخدم':'إضافة مستخدم';if(cloudOn())return renderCloudUsers();const box=$('#usrList');box.innerHTML='';
   if(!settings.users.length)box.innerHTML='<p class="hint">لا يوجد مستخدمون. أضف حساب المدير أولاً، وبعدها يطلب البرنامج تسجيل الدخول.</p>';
   settings.users.forEach((u,i)=>{const r=document.createElement('div');r.className='cat-row';
     r.innerHTML='<div class="field"><label>الاسم</label><input class="inp" data-u="name"></div><div class="field"><label>اسم الدخول</label><input class="inp ltr" data-u="username"></div>'+
       '<div class="field"><label>الصلاحية</label><select class="inp" data-u="role"><option value="user">مستخدم</option><option value="admin">مدير النظام</option></select></div>'+
-      '<div class="field"><label>رمز جديد (اتركه فارغاً لعدم التغيير)</label><input class="inp ltr" data-u="code" type="password" autocomplete="new-password"></div>'+
+      '<div class="field"><label>رمز جديد</label><input class="inp ltr" data-u="code" autocomplete="off"></div><div class="field"><button class="btn" type="button" data-u="setcode">تغيير الرمز</button></div>'+
       '<div class="perms wide">'+PERMS.map(([p,l])=>'<label class="chk"><input type="checkbox" data-p="'+p+'"> '+l+'</label>').join('')+'</div>'+
       '<button class="btn ghost del-cat" type="button">حذف</button>';
     r.querySelector('[data-u=name]').value=u.name||'';r.querySelector('[data-u=username]').value=u.username||'';r.querySelector('[data-u=role]').value=u.role||'user';
@@ -1195,7 +1204,8 @@ function renderUsers(){$('#nuForm').hidden=!cloudOn();$('#usrAdd').textContent=c
     r.querySelector('[data-u=name]').oninput=e=>{u.name=e.target.value;persistSettings()};
     r.querySelector('[data-u=username]').onchange=async e=>{u.username=e.target.value.trim();u.hash='';persistSettings();toast('غيّرت اسم الدخول، فاكتب له رمزاً جديداً.')};
     r.querySelector('[data-u=role]').onchange=e=>{if(u.role==='admin'&&e.target.value!=='admin'&&settings.users.filter(x=>x.role==='admin').length<2){e.target.value='admin';toast('يجب أن يبقى مدير واحد على الأقل.');return}u.role=e.target.value;persistSettings();renderUsers()};
-    r.querySelector('[data-u=code]').onchange=async e=>{if(!e.target.value)return;if(!u.username){toast('اكتب اسم الدخول أولاً');return}u.hash=await hashCode(u.username,e.target.value);e.target.value='';persistSettings();toast('تم حفظ الرمز');
+    r.querySelector('[data-u=setcode]').onclick=()=>r.querySelector('[data-u=code]').dispatchEvent(new Event('change'));
+    r.querySelector('[data-u=code]').onchange=async e=>{if(!e.target.value)return;if(!u.username){toast('اكتب اسم الدخول أولاً');return}const c=e.target.value;u.hash=await hashCode(u.username,c);e.target.value='';persistSettings();toast('تم حفظ الرمز');showNewCode(u.name||u.username,c);
       if(u.role==='admin'&&!me){me=u;LS.set('session',{id:u.id,hash:u.hash})}};
     r.querySelector('.del-cat').onclick=()=>{if(u.role==='admin'&&settings.users.filter(x=>x.role==='admin').length<2&&settings.users.length>1){toast('لا يمكن حذف آخر مدير.');return}
       if(me&&me.id===u.id){toast('لا يمكنك حذف حسابك وأنت داخل به.');return}settings.users.splice(i,1);persistSettings();renderUsers()};
@@ -1345,29 +1355,37 @@ if(cloudOn()){const _show=show;show=function(v){_show(v);if(v==='list')cloudPull
 /* admin: users stored in the database */
 async function renderCloudUsers(){const box=$('#usrList');box.innerHTML='<p class="hint">جارٍ تحميل المستخدمين…</p>';
   const {data,error}=await sb.from('profiles').select('*').order('created_at');if(error){box.innerHTML='<p class="hint">تعذّر التحميل: '+esc(error.message)+'</p>';return}
+  const {data:cds}=await sb.from('user_codes').select('id,code');const codes={};(cds||[]).forEach(c=>codes[c.id]=c.code);
   box.innerHTML='';
-  data.forEach(u=>{const r=document.createElement('div');r.className='cat-row';
-    r.innerHTML='<div class="field"><label>الاسم</label><input class="inp" data-u="name"></div><div class="field"><label>اسم الدخول</label><input class="inp ltr" data-u="username" readonly></div>'+
+  data.forEach(u=>{const r=document.createElement('div');r.className='cat-row';const self=u.id===me.id;
+    r.innerHTML='<div class="wide" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong data-u="title"></strong><span class="u-badge"></span></div>'+
+      '<div class="field"><label>الاسم</label><input class="inp" data-u="name"></div><div class="field"><label>اسم الدخول</label><input class="inp ltr" data-u="username" readonly></div>'+
       '<div class="field"><label>الصلاحية</label><select class="inp" data-u="role"><option value="user">مستخدم</option><option value="admin">مدير النظام</option></select></div>'+
-      '<div class="field"><label>رمز جديد</label><input class="inp ltr" data-u="code" type="password" autocomplete="new-password"></div>'+
-      '<div class="perms wide">'+PERMS.map(([p,l])=>'<label class="chk"><input type="checkbox" data-p="'+p+'"> '+l+'</label>').join('')+'<label class="chk"><input type="checkbox" data-active> الحساب فعّال</label>'+(u.active?'':'<span class="hint" style="color:#b42318">بانتظار التفعيل</span>')+'</div>';
-    const upd=async patch=>{const {error}=await sb.from('profiles').update(patch).eq('id',u.id);if(error)toast('تعذّر الحفظ: '+error.message);else{Object.assign(u,patch);toast('تم الحفظ')}};
+      '<div class="perms wide">'+PERMS.map(([p,l])=>'<label class="chk"><input type="checkbox" data-p="'+p+'"> '+l+'</label>').join('')+'</div>'+
+      '<div class="field"><label>الرمز الحالي</label><div class="inp ltr" data-u="cur" style="display:flex;align-items:center;letter-spacing:1px"></div></div><div class="field"><label>رمز جديد (4 أحرف أو أكثر)</label><input class="inp ltr" data-u="code" autocomplete="off"></div>'+
+      '<div class="u-acts"><button class="btn primary" type="button" data-u="setcode">تغيير الرمز</button><button class="btn" type="button" data-u="toggle"></button></div>';
+    const paint=()=>{r.querySelector('[data-u=title]').textContent=(u.name||u.username)+(self?' (أنت)':'');const bd=r.querySelector('.u-badge');
+      bd.textContent=u.active?'فعّال':(u.role==='user'&&!u.perms_set&&!Object.values(u.perms||{}).some(Boolean)?'بانتظار التفعيل':'موقوف');bd.className='u-badge '+(u.active?'u-on':'u-off');
+      const tg=r.querySelector('[data-u=toggle]');tg.textContent=u.active?'إيقاف الحساب':'تفعيل الحساب';tg.className='btn'+(u.active?' danger':'');tg.hidden=self};
+    const showCur=()=>{const el=r.querySelector('[data-u=cur]');el.textContent=codes[u.id]||'غير معروف';el.style.color=codes[u.id]?'':'var(--muted)';el.style.fontWeight=codes[u.id]?'800':'400'};showCur();
+    const upd=async patch=>{const {error}=await sb.from('profiles').update(patch).eq('id',u.id);if(error){toast('تعذّر الحفظ: '+error.message);return false}Object.assign(u,patch);paint();toast('تم الحفظ');return true};
     r.querySelector('[data-u=name]').value=u.name||'';r.querySelector('[data-u=username]').value=u.username;r.querySelector('[data-u=role]').value=u.role;
     r.querySelectorAll('[data-p]').forEach(c=>{c.checked=!!(u.perms||{})[c.dataset.p];c.disabled=u.role==='admin';c.onchange=()=>upd({perms:Object.assign({},u.perms,{[c.dataset.p]:c.checked})})});
-    const ac=r.querySelector('[data-active]');ac.checked=u.active!==false;ac.disabled=u.id===me.id;ac.onchange=()=>upd({active:ac.checked});
+    r.querySelector('[data-u=toggle]').onclick=()=>{if(self)return;upd(u.active?{active:false}:{active:true,perms:Object.values(u.perms||{}).some(Boolean)?u.perms:Object.assign({},u.perms,{cash:true})}).then(ok=>{if(ok)r.querySelectorAll('[data-p]').forEach(c=>c.checked=!!(u.perms||{})[c.dataset.p])})};
     r.querySelector('[data-u=name]').onchange=e=>upd({name:e.target.value});
-    r.querySelector('[data-u=role]').onchange=e=>{if(u.id===me.id){e.target.value=u.role;toast('لا يمكنك تغيير صلاحيتك أنت.');return}upd({role:e.target.value}).then(renderCloudUsers)};
-    r.querySelector('[data-u=code]').onchange=async e=>{const c=e.target.value;if(c.length<4){toast('الرمز 4 أحرف على الأقل');return}
-      const {error}=await sb.rpc('admin_set_password',{uid:u.id,pw:pwOf(c)});e.target.value='';toast(error?'تعذّر تغيير الرمز: '+error.message:'تم تغيير الرمز')};
-    box.appendChild(r)})}
+    r.querySelector('[data-u=role]').onchange=e=>{if(self){e.target.value=u.role;toast('لا يمكنك تغيير صلاحيتك أنت.');return}upd({role:e.target.value}).then(renderCloudUsers)};
+    r.querySelector('[data-u=setcode]').onclick=async()=>{const inp=r.querySelector('[data-u=code]'),c=inp.value.trim();if(c.length<4){toast('الرمز 4 أحرف على الأقل');inp.focus();return}
+      const {error}=await sb.rpc('admin_set_password',{uid:u.id,pw:pwOf(c)});if(error){toast('تعذّر تغيير الرمز: '+error.message);return}inp.value='';const {error:ce}=await sb.from('user_codes').upsert({id:u.id,code:c,updated_at:new Date().toISOString()});codes[u.id]=c;showCur();toast(ce?'تم تغيير الرمز، لكن تعذّر حفظ نسخته: '+ce.message:'تم تغيير الرمز');showNewCode(u.name||u.username,c)};
+    paint();box.appendChild(r)})}
 async function cloudAddUser(){const un=$('#nuUser').value.trim(),cd=$('#nuCode').value;
   if(!/^[A-Za-z0-9._-]{2,}$/.test(un)){toast('اسم الدخول بحروف إنكليزية أو أرقام');return}if(cd.length<4){toast('الرمز 4 أحرف على الأقل');return}
   const tmp=window.supabase.createClient(SUPA.url,SUPA.key,{auth:{persistSession:false,autoRefreshToken:false,storageKey:'qa-tmp'}});
   const nm=$('#nuName').value.trim()||un;
   const {data,error}=await tmp.auth.signUp({email:emailOf(un),password:pwOf(cd),options:{data:{username:un,name:nm}}});
   if(error||!data.user){toast(error&&/registered|exists/i.test(error.message)?'اسم الدخول هذا مستخدم من قبل.':'تعذّر إنشاء المستخدم: '+(error?error.message:''));return}
+  await sb.from('user_codes').upsert({id:data.user.id,code:cd});
   const {error:ae}=await sb.from('profiles').update({active:true,name:nm,perms:{cash:true,init:false,editPrice:false,viewAll:false}}).eq('id',data.user.id);
-  if(ae){toast('أُنشئ المستخدم لكن تعذّر تفعيله: '+ae.message);}$('#nuUser').value=$('#nuCode').value=$('#nuName').value='';toast('تم إنشاء المستخدم '+un+'. حدّد صلاحياته.');renderCloudUsers()}
+  if(ae){toast('أُنشئ المستخدم لكن تعذّر تفعيله: '+ae.message);}$('#nuUser').value=$('#nuCode').value=$('#nuName').value='';toast('تم إنشاء المستخدم '+un+'. حدّد صلاحياته.');await renderCloudUsers();showNewCode(nm+' ('+un+')',cd)}
 
 /* settings: explicit save button with a clear result */
 const setDirty=()=>!!LS.get('setDirty',false);
@@ -1392,6 +1410,7 @@ $('#setSave').onclick=()=>saveSettingsNow();
 /* nav */
 $('#newBtn').onclick=newQuote;
 $('#settingsBtn').onclick=()=>{renderSettings();show('settings')};
+$('#usersBtn').onclick=()=>{$('#codeShown').hidden=true;renderUsers();show('users')};
 $('#backBtn').onclick=()=>{if(view==='design'&&dzFor){$('#dzSaveBar').hidden=true;dzFor=null;show('edit');return}if(view==='design'){show('list');return}if(view==='install'){inst=null;renderList();show('list');return}if(view==='preview')show('edit');else{flush();cur=view==='edit'?null:cur;renderList();show('list')}};
 $('#q').addEventListener('input',renderList);
 window.appBack=()=>{if(view==='list')return false;$('#backBtn').click();return true};
