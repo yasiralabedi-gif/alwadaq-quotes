@@ -156,7 +156,9 @@ td{padding:6px 0;border-bottom:1px solid var(--line)}td.n{text-align:left;font-v
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
       <button type="button" class="pri" id="expPdf">تصدير PDF</button>
       <button type="button" class="pri" id="expDocx">تصدير Word</button>
+      <button type="button" class="pri" id="expVid">تصدير فيديو</button>
     </div>
+    <p class="hint" style="margin:6px 0 0">الفيديو أقل من دقيقة: جولة حول البناية من الأمام والجوانب والخلف، ثم من الأعلى، ثم العوائق، ثم حركة الشمس من الشروق إلى الغروب وتأثير الظل على الألواح.</p>
     <p class="note" id="expMsg"></p>
     <p class="hint">يحتوي التقرير: بيانات الشركة، ملخص المنظومة، 4 لقطات، المبنى والموقع، القياسات والمقطع الجانبي، التغطية، الظل، الإنتاج الشهري، أفضل ناتج والتوصيات، وتقرير الحديد لكل مجموعة. تُحفظ بيانات الشركة في هذا المتصفح.</p>
   </details>
@@ -1590,7 +1592,7 @@ $('ctrl').addEventListener('input', e => {
 $('time').addEventListener('input', updSun);
 $('date').addEventListener('input', () => { updPath(); updSun(); });
 document.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { $('date').value = '2026-' + b.dataset.d; updPath(); updSun(); }));
-let playing = false;
+let playing = false, recording = false;
 $('play').addEventListener('click', () => { playing = !playing; $('play').textContent = playing ? 'إيقاف' : 'تشغيل'; });
 const rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
@@ -1602,6 +1604,7 @@ function loop(ts) {
     last = ts; const tr = $('time'); let v = +tr.value + (rm ? 0.1 : 0.03);
     if (v > +tr.max) v = +tr.min; tr.value = v; updSun();
   }
+  if (recording) return;
   controls.update(); renderer.render(scene, camera);
 }
 function syncLabels() {
@@ -2356,6 +2359,82 @@ window.designerReportPages = async function (forClient) {
     return pages.map(c => c.toDataURL('image/jpeg', 0.9));
   } finally { updSun(); }
 };
+// ---------- تصدير فيديو للتصميم ----------
+const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+function vidPlan() {
+  const p = cur, segs = [], orbitR = R * 1.45, oh = R * 0.55;
+  const orb = (a, r = orbitR, h = oh) => ({ pos: new THREE.Vector3(C.x + Math.sin(a) * r, C.y + h, C.z + Math.cos(a) * r), tgt: C.clone() });
+  const dirName = a => { const d = ((a / D2R) % 360 + 360) % 360; return d < 45 || d >= 315 ? 'الواجهة الأمامية (الجنوب)' : d < 135 ? 'الجهة الشرقية' : d < 225 ? 'الواجهة الخلفية (الشمال)' : 'الجهة الغربية'; };
+  const n = cntP(LR.units), kw = n * p.watt / 1000;
+  segs.push({ d: 3, cap: () => 'تصميم منظومة الألواح الشمسية', sub: () => n.toLocaleString('en-US') + ' لوحاً · ' + fmt(kw, 2) + ' كيلوواط', pose: u => orb(0.6 - u * 0.3, orbitR * (1.15 - u * 0.15), oh * 1.1) });
+  segs.push({ d: 13, cap: u => dirName(0.3 + u * Math.PI * 2), pose: u => orb(0.3 + u * Math.PI * 2) });
+  segs.push({ d: 6, cap: () => 'منظر من الأعلى', pose: u => { const a = 0.3 + u * 0.6; return { pos: new THREE.Vector3(C.x + Math.sin(a) * 0.5, C.y + R * 2.2, C.z + Math.cos(a) * 0.5), tgt: C.clone() }; } });
+  inner.updateMatrixWorld(true);
+  obs.slice(0, 4).forEach(o => {
+    const w = +o.w || 1, d = +o.d || 1, h = +o.h || 1, P = inner.localToWorld(new THREE.Vector3((+o.x || 0) + w / 2, p.H + h / 2, (+o.z || 0) + d / 2)), r = Math.max(5, Math.max(w, d, h) * 2.6);
+    const nm = (OTYPES[o.type] || {}).n || 'عائق';
+    segs.push({ d: 2.5, cap: () => 'العوائق على السطح: ' + nm, sub: () => fmt(w, 2) + ' × ' + fmt(d, 2) + ' م، الارتفاع ' + fmt(h, 2) + ' م', pose: u => { const a = 0.7 + u * 0.5; return { pos: new THREE.Vector3(P.x + Math.sin(a) * r, P.y + r * 0.55, P.z + Math.cos(a) * r), tgt: P.clone() }; } });
+  });
+  const tr = $('time'), t0 = +tr.min, t1 = +tr.max, tNow = +tr.value;
+  segs.push({ d: 14, sun: u => t0 + (t1 - t0) * u, cap: () => 'حركة الشمس وتأثير الظل', pose: u => orb(0.8 - u * 0.35, orbitR * 1.05, oh * 1.15) });
+  segs.push({ d: 9, sun: u => t0 + (t1 - t0) * u, cap: () => 'الظل على السطح خلال اليوم (من الأعلى)', pose: () => ({ pos: new THREE.Vector3(C.x + 0.4, C.y + R * 2.1, C.z + 0.4), tgt: C.clone() }) });
+  segs.push({ d: 3, sun: () => tNow, cap: () => n.toLocaleString('en-US') + ' لوحاً · ' + fmt(kw, 2) + ' كيلوواط ذروة', sub: () => $('coName').value.trim() || 'شركة إشراق الودق', pose: u => orb(0.45 + u * 0.15, orbitR * 1.1, oh) });
+  let t = 0; segs.forEach(g => { g.t = t; t += g.d; }); return { segs, total: t };
+}
+let vidStop = null;
+async function exportVideo() {
+  const btn = $('expVid'), msg = $('expMsg');
+  if (recording) { if (vidStop) vidStop(); return; }
+  if (!LR || !LR.units.length) { msg.textContent = 'لا توجد ألواح في التصميم بعد.'; return; }
+  const c2 = document.createElement('canvas'); if (!c2.captureStream || !window.MediaRecorder) { msg.textContent = 'هذا المتصفح لا يدعم تسجيل الفيديو. استخدم Edge أو Chrome.'; return; }
+  const types = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  const mime = types.find(x => MediaRecorder.isTypeSupported(x)) || ''; const ext = /mp4/.test(mime) ? 'mp4' : 'webm';
+  const VW = 1280, VH = 720; c2.width = VW; c2.height = VH; const x = c2.getContext('2d');
+  const saved = { pos: camera.position.clone(), tgt: controls.target.clone(), time: $('time').value, pr: renderer.getPixelRatio(), aspect: camera.aspect, playing };
+  playing = false; recording = true; btn.textContent = 'إيقاف التسجيل'; msg.className = 'note';
+  renderer.setPixelRatio(1); renderer.setSize(VW, VH, false); camera.aspect = VW / VH; camera.updateProjectionMatrix();
+  const font = getComputedStyle(document.body).fontFamily || 'Tahoma, sans-serif';
+  const plan = vidPlan(), stream = c2.captureStream(30), rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6e6 } : { videoBitsPerSecond: 6e6 }), chunks = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  const done = new Promise(r => rec.onstop = r);
+  let prev = null, segI = -1, blendFrom = null, cancelled = false, start = 0;
+  vidStop = () => { cancelled = true; };
+  const box = (txt, y, size, bg) => { x.font = `700 ${size}px ${font}`; const w = x.measureText(txt).width + size * 1.4; x.fillStyle = bg; const h = size * 1.7, x0 = (VW - w) / 2; x.beginPath(); if (x.roundRect) x.roundRect(x0, y, w, h, h / 2); else x.rect(x0, y, w, h); x.fill(); x.fillStyle = '#fff'; x.fillText(txt, VW / 2, y + h / 2 + 1); };
+  rec.start(500);
+  await new Promise(res => {
+    const step = ts => {
+      if (!start) start = ts; const el = (ts - start) / 1000;
+      if (cancelled || el >= plan.total) { res(); return; }
+      let k = plan.segs.findIndex(g => el < g.t + g.d); if (k < 0) k = plan.segs.length - 1; const g = plan.segs[k], u = Math.min(1, (el - g.t) / g.d);
+      if (k !== segI) { blendFrom = prev; segI = k; }
+      let ps = g.pose(u);
+      if (blendFrom) { const b = ease(Math.min(1, (el - g.t) / 1.2)); ps = { pos: blendFrom.pos.clone().lerp(ps.pos, b), tgt: blendFrom.tgt.clone().lerp(ps.tgt, b) }; }
+      prev = { pos: ps.pos.clone(), tgt: ps.tgt.clone() };
+      camera.position.copy(ps.pos); camera.lookAt(ps.tgt); controls.target.copy(ps.tgt);
+      if (g.sun) { $('time').value = g.sun(u); updSun(); }
+      renderer.render(scene, camera);
+      x.drawImage(renderer.domElement, 0, 0, VW, VH);
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
+      box(g.cap(u), VH - 118, 34, 'rgba(20,33,43,.78)');
+      const sub = g.sub ? g.sub(u) : g.sun ? (l => [l[0], l[2] || l[1]].filter(Boolean).join(' · '))($('hud').innerText.split('\n')) : '';
+      if (sub) box(sub, VH - 56, 22, 'rgba(29,87,151,.85)');
+      x.font = `700 20px ${font}`; x.textAlign = 'right'; x.fillStyle = 'rgba(255,255,255,.92)'; x.fillText($('coName').value.trim() || 'شركة إشراق الودق', VW - 24, 30);
+      x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, VH - 6, VW, 6); x.fillStyle = '#ea580c'; x.fillRect(VW - VW * el / plan.total, VH - 6, VW * el / plan.total, 6);
+      msg.textContent = 'جارٍ تسجيل الفيديو… ' + Math.round(el) + ' من ' + Math.round(plan.total) + ' ثانية. ابقَ على هذه الصفحة حتى ينتهي.';
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+  rec.stop(); await done; stream.getTracks().forEach(t => t.stop());
+  recording = false; vidStop = null; btn.textContent = 'تصدير فيديو';
+  renderer.setPixelRatio(saved.pr); camera.position.copy(saved.pos); controls.target.copy(saved.tgt); $('time').value = saved.time; playing = saved.playing; resize(); updSun(); controls.update();
+  if (cancelled) { msg.textContent = 'أُلغي تسجيل الفيديو.'; return; }
+  const blob = new Blob(chunks, { type: (mime || 'video/webm').split(';')[0] });
+  window.__lastVideo = { size: blob.size, type: blob.type, secs: plan.total };
+  const r = await saveFile('Alwadaq-Design-Video.' + ext, blob).catch(() => 'fail');
+  msg.textContent = r === 'fail' ? 'تعذّر حفظ الفيديو.' : 'تم تصدير الفيديو (' + Math.round(plan.total) + ' ثانية، ' + (blob.size / 1048576).toFixed(1) + ' ميغابايت، ' + ext.toUpperCase() + ').';
+}
+$('expVid').addEventListener('click', exportVideo);
 $('expPdf').addEventListener('click', () => exportReport('pdf'));
 $('expDocx').addEventListener('click', () => exportReport('docx'));
 

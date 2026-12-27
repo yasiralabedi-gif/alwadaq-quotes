@@ -718,7 +718,7 @@ function ensureDesigner(){if(dzFrame)return dzFrame.ready;dzFrame=document.creat
   dzFrame.ready=new Promise(res=>{dzFrame.onload=()=>{let n=0;const w=()=>{const W=dzFrame.contentWindow;if(W&&W.designerReportPages)res(W);else if(n++<100)setTimeout(w,100);else res(null)};w()}});
   $('#vDesign').appendChild(dzFrame);return dzFrame.ready}
 $('#designBtn').onclick=async()=>{$('#dzSaveBar').hidden=true;dzFor=null;const W=await ensureDesigner();if(W&&W.designerSetState)W.designerSetState(null,'');show('design')};
-window.qaDeliver=(name,blob)=>deliver(name,blob,'Alwadaq-Design-'+today()+(/\.docx$/.test(name)?'.docx':'.pdf'));
+window.qaDeliver=(name,blob)=>deliver(name,blob,'Alwadaq-Design-'+today()+((name.match(/\.(docx|pdf|mp4|webm)$/)||['.pdf'])[0]));
 async function loadDesign(W,q){W.designerSetState(q.design||null,q.number?'# '+toLatin(q.number):'');
   try{const d=W.document;const c=d.getElementById('coCust'),st=d.getElementById('coSite');
     if(c&&!(q.design&&q.design.v&&q.design.v.coCust)){c.value=q.recipient||'';}if(st&&!(q.design&&q.design.v&&q.design.v.coSite)&&q.title){st.value=q.title}}catch(e){}
