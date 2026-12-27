@@ -159,6 +159,11 @@ td{padding:6px 0;border-bottom:1px solid var(--line)}td.n{text-align:left;font-v
       <button type="button" class="pri" id="expVid">تصدير فيديو</button>
     </div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:8px">مدة الفيديو (ثانية)<input type="number" id="vidLen" min="15" max="60" step="5" value="30" style="width:90px"></label>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px">
+      <label class="sw" style="margin:0"><input type="checkbox" id="vidLogo" checked> إضافة لوغو الشركة</label>
+      <label style="display:flex;gap:6px;align-items:center;margin:0">شكل اللوغو<select id="vidLogoT"><option value="normal">عادي</option><option value="ghost">شفاف</option></select></label>
+      <label class="sw" style="margin:0"><input type="checkbox" id="vidAddr" checked> إضافة عنوان الشركة بالأسفل</label>
+    </div>
     <p class="hint" style="margin:6px 0 0">تختار المدة من 15 إلى 60 ثانية (الافتراضي 30)، وتُعرض كل المشاهد مهما كانت المدة: جولة حول البناية من الأمام والجوانب والخلف، ثم من الأعلى، ثم العوائق، ثم حركة الشمس من الشروق إلى الغروب وتأثير الظل على الألواح.</p>
     <p class="note" id="expMsg"></p>
     <p class="hint">يحتوي التقرير: بيانات الشركة، ملخص المنظومة، 4 لقطات، المبنى والموقع، القياسات والمقطع الجانبي، التغطية، الظل، الإنتاج الشهري، أفضل ناتج والتوصيات، وتقرير الحديد لكل مجموعة. تُحفظ بيانات الشركة في هذا المتصفح.</p>
@@ -2433,6 +2438,11 @@ async function exportVideo() {
   playing = false; recording = true; btn.textContent = 'إيقاف التسجيل'; msg.className = 'note';
   renderer.setPixelRatio(1); renderer.setSize(VW, VH, false); camera.aspect = VW / VH; camera.updateProjectionMatrix();
   const font = getComputedStyle(document.body).fontFamily || 'Tahoma, sans-serif';
+  let brand = {}; try { if (window.parent !== window && window.parent.qaBrand) brand = window.parent.qaBrand() || {}; } catch (e) { }
+  const logoSrc = chk('vidLogo') ? (coLogo || brand.logo || null) : null, logoIm = logoSrc ? await loadImg(logoSrc) : null, ghost = $('vidLogoT').value === 'ghost';
+  const addrLines = chk('vidAddr') ? String($('coAddr').value.trim() || brand.addr || '').split(/\n+/).map(t => t.trim()).filter(Boolean).slice(0, 3) : [];
+  const band = addrLines.length ? 14 + addrLines.length * 24 : 0;
+  const vwarn = chk('vidLogo') && !logoIm ? ' لم يُعثر على لوغو، فارفعه من «بيانات الشركة» في هذه الصفحة.' : '';
   const plan = vidPlan(), stream = c2.captureStream(30), rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6e6 } : { videoBitsPerSecond: 6e6 }), chunks = [];
   rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
   const done = new Promise(r => rec.onstop = r);
@@ -2454,9 +2464,13 @@ async function exportVideo() {
       renderer.render(scene, camera);
       x.drawImage(renderer.domElement, 0, 0, VW, VH);
       x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
-      box(g.cap(u), VH - 118, 34, 'rgba(20,33,43,.78)');
+      box(g.cap(u), VH - 118 - band, 34, 'rgba(20,33,43,.78)');
       const sub = g.sub ? g.sub(u) : g.sun ? (l => [l[0], l[2] || l[1]].filter(Boolean).join(' · '))($('hud').innerText.split('\n')) : '';
-      if (sub) box(sub, VH - 56, 22, 'rgba(29,87,151,.85)');
+      if (sub) box(sub, VH - 56 - band, 22, 'rgba(29,87,151,.85)');
+      if (band) { x.fillStyle = 'rgba(16,28,48,.88)'; x.fillRect(0, VH - band, VW, band); x.fillStyle = '#fff'; x.font = `600 18px ${font}`; x.textAlign = 'center'; addrLines.forEach((l, i) => x.fillText(l, VW / 2, VH - band + 19 + i * 24)); }
+      if (logoIm) { const lh = 92, lw = Math.min(220, lh * logoIm.width / logoIm.height), lx = 22, ly = 18;
+        if (ghost) { x.save(); x.globalAlpha = 0.4; x.drawImage(logoIm, lx, ly, lw, lh); x.restore(); }
+        else { x.fillStyle = 'rgba(255,255,255,.93)'; x.beginPath(); if (x.roundRect) x.roundRect(lx - 10, ly - 8, lw + 20, lh + 16, 14); else x.rect(lx - 10, ly - 8, lw + 20, lh + 16); x.fill(); x.drawImage(logoIm, lx, ly, lw, lh); } }
       x.font = `700 20px ${font}`; x.textAlign = 'right'; x.fillStyle = 'rgba(255,255,255,.92)'; x.fillText($('coName').value.trim() || 'شركة إشراق الودق', VW - 24, 30);
       x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, VH - 6, VW, 6); x.fillStyle = '#ea580c'; x.fillRect(VW - VW * el / plan.total, VH - 6, VW * el / plan.total, 6);
       msg.textContent = 'جارٍ تسجيل الفيديو… ' + Math.round(el) + ' من ' + Math.round(plan.total) + ' ثانية. ابقَ على هذه الصفحة حتى ينتهي.';
@@ -2471,7 +2485,7 @@ async function exportVideo() {
   const blob = new Blob(chunks, { type: (mime || 'video/webm').split(';')[0] });
   window.__lastVideo = { size: blob.size, type: blob.type, secs: plan.total };
   const r = await saveFile('Alwadaq-Design-Video.' + ext, blob).catch(() => 'fail');
-  msg.textContent = r === 'fail' ? 'تعذّر حفظ الفيديو.' : 'تم تصدير الفيديو (' + Math.round(plan.total) + ' ثانية، ' + (blob.size / 1048576).toFixed(1) + ' ميغابايت، ' + ext.toUpperCase() + ').';
+  msg.textContent = r === 'fail' ? 'تعذّر حفظ الفيديو.' : 'تم تصدير الفيديو (' + Math.round(plan.total) + ' ثانية، ' + (blob.size / 1048576).toFixed(1) + ' ميغابايت، ' + ext.toUpperCase() + ').' + vwarn;
 }
 $('expVid').addEventListener('click', exportVideo);
 $('expPdf').addEventListener('click', () => exportReport('pdf'));
