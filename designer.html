@@ -158,7 +158,8 @@ td{padding:6px 0;border-bottom:1px solid var(--line)}td.n{text-align:left;font-v
       <button type="button" class="pri" id="expDocx">تصدير Word</button>
       <button type="button" class="pri" id="expVid">تصدير فيديو</button>
     </div>
-    <p class="hint" style="margin:6px 0 0">الفيديو أقل من دقيقة: جولة حول البناية من الأمام والجوانب والخلف، ثم من الأعلى، ثم العوائق، ثم حركة الشمس من الشروق إلى الغروب وتأثير الظل على الألواح.</p>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:8px">مدة الفيديو (ثانية)<input type="number" id="vidLen" min="15" max="60" step="5" value="30" style="width:90px"></label>
+    <p class="hint" style="margin:6px 0 0">تختار المدة من 15 إلى 60 ثانية (الافتراضي 30)، وتُعرض كل المشاهد مهما كانت المدة: جولة حول البناية من الأمام والجوانب والخلف، ثم من الأعلى، ثم العوائق، ثم حركة الشمس من الشروق إلى الغروب وتأثير الظل على الألواح.</p>
     <p class="note" id="expMsg"></p>
     <p class="hint">يحتوي التقرير: بيانات الشركة، ملخص المنظومة، 4 لقطات، المبنى والموقع، القياسات والمقطع الجانبي، التغطية، الظل، الإنتاج الشهري، أفضل ناتج والتوصيات، وتقرير الحديد لكل مجموعة. تُحفظ بيانات الشركة في هذا المتصفح.</p>
   </details>
@@ -2379,7 +2380,8 @@ function vidPlan() {
   segs.push({ d: 14, sun: u => t0 + (t1 - t0) * u, cap: () => 'حركة الشمس وتأثير الظل', pose: u => orb(0.8 - u * 0.35, orbitR * 1.05, oh * 1.15) });
   segs.push({ d: 9, sun: u => t0 + (t1 - t0) * u, cap: () => 'الظل على السطح خلال اليوم (من الأعلى)', pose: () => ({ pos: new THREE.Vector3(C.x + 0.4, C.y + R * 2.1, C.z + 0.4), tgt: C.clone() }) });
   segs.push({ d: 3, sun: () => tNow, cap: () => n.toLocaleString('en-US') + ' لوحاً · ' + fmt(kw, 2) + ' كيلوواط ذروة', sub: () => $('coName').value.trim() || 'شركة إشراق الودق', pose: u => orb(0.45 + u * 0.15, orbitR * 1.1, oh) });
-  let t = 0; segs.forEach(g => { g.t = t; t += g.d; }); return { segs, total: t };
+  const want = Math.min(60, Math.max(15, parseFloat($('vidLen').value) || 30)), raw = segs.reduce((a, g) => a + g.d, 0), f = want / raw;
+  let t = 0; segs.forEach(g => { g.d *= f; g.t = t; t += g.d; }); return { segs, total: t };
 }
 let vidStop = null;
 async function exportVideo() {
@@ -2408,7 +2410,7 @@ async function exportVideo() {
       let k = plan.segs.findIndex(g => el < g.t + g.d); if (k < 0) k = plan.segs.length - 1; const g = plan.segs[k], u = Math.min(1, (el - g.t) / g.d);
       if (k !== segI) { blendFrom = prev; segI = k; }
       let ps = g.pose(u);
-      if (blendFrom) { const b = ease(Math.min(1, (el - g.t) / 1.2)); ps = { pos: blendFrom.pos.clone().lerp(ps.pos, b), tgt: blendFrom.tgt.clone().lerp(ps.tgt, b) }; }
+      if (blendFrom) { const b = ease(Math.min(1, (el - g.t) / Math.min(1.2, g.d * 0.4))); ps = { pos: blendFrom.pos.clone().lerp(ps.pos, b), tgt: blendFrom.tgt.clone().lerp(ps.tgt, b) }; }
       prev = { pos: ps.pos.clone(), tgt: ps.tgt.clone() };
       camera.position.copy(ps.pos); camera.lookAt(ps.tgt); controls.target.copy(ps.tgt);
       if (g.sun) { $('time').value = g.sun(u); updSun(); }
