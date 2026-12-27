@@ -91,6 +91,7 @@ td{padding:6px 0;border-bottom:1px solid var(--line)}td.n{text-align:left;font-v
 <section class="view">
   <div id="stage"><div class="loading" id="loading">جارٍ تحميل محرك العرض ثلاثي الأبعاد…</div></div>
   <div class="hud" id="hud"></div>
+  <button type="button" id="vidRecBtn" hidden style="position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:6;background:#c62828;color:#fff;border:0;border-radius:999px;padding:10px 18px;font:inherit;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)">● إيقاف التسجيل وحفظ الفيديو</button>
   <div class="cams">
     <button type="button" data-cam="p">منظور</button>
     <button type="button" data-cam="t">من الأعلى</button>
@@ -158,6 +159,8 @@ td{padding:6px 0;border-bottom:1px solid var(--line)}td.n{text-align:left;font-v
       <button type="button" class="pri" id="expDocx">تصدير Word</button>
       <button type="button" class="pri" id="expVid">تصدير فيديو</button>
     </div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:8px">طريقة التصوير<select id="vidMode"><option value="auto">تلقائية: جولة جاهزة</option><option value="manual">يدوية: أسجّل ما أعرضه بنفسي</option></select></label>
+    <p class="hint" id="vidModeHint" style="margin:4px 0 0">في اليدوية يبدأ التسجيل عند الضغط، ثم حرّك العرض بنفسك: دوّر وقرّب، وبدّل الجهات، وحرّك الشمس بالشريط أو بزر التشغيل. أوقف التسجيل بالزر الأحمر فوق العرض، أو يتوقف وحده عند انتهاء المدة.</p>
     <label style="display:flex;gap:8px;align-items:center;margin-top:8px">مدة الفيديو (ثانية)<input type="number" id="vidLen" min="15" max="60" step="5" value="30" style="width:90px"></label>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px">
       <label class="sw" style="margin:0"><input type="checkbox" id="vidLogo" checked> إضافة لوغو الشركة</label>
@@ -1647,8 +1650,9 @@ function loop(ts) {
     last = ts; const tr = $('time'); let v = +tr.value + (rm ? 0.1 : 0.03);
     if (v > +tr.max) v = +tr.min; tr.value = v; updSun();
   }
-  if (recording) return;
+  if (recording === 'auto') return;
   controls.update(); renderer.render(scene, camera);
+  if (recording === 'manual' && vidFrame) vidFrame(ts);
 }
 function syncLabels() {
   const v = +$('dev').value; $('devOut').textContent = (v > 0 ? '+' : '') + v + '°';
@@ -2425,7 +2429,8 @@ function vidPlan() {
   const want = Math.min(60, Math.max(15, parseFloat($('vidLen').value) || 30)), raw = segs.reduce((a, g) => a + g.d, 0), f = want / raw;
   let t = 0; segs.forEach(g => { g.d *= f; g.t = t; t += g.d; }); return { segs, total: t };
 }
-let vidStop = null;
+let vidStop = null, vidFrame = null;
+$('vidRecBtn').addEventListener('click', () => { if (vidStop) vidStop(); });
 async function exportVideo() {
   const btn = $('expVid'), msg = $('expMsg');
   if (recording) { if (vidStop) vidStop(); return; }
@@ -2434,25 +2439,56 @@ async function exportVideo() {
   const types = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
   const mime = types.find(x => MediaRecorder.isTypeSupported(x)) || ''; const ext = /mp4/.test(mime) ? 'mp4' : 'webm';
   const VW = 1280, VH = 720; c2.width = VW; c2.height = VH; const x = c2.getContext('2d');
+  const manual = $('vidMode').value === 'manual', maxT = Math.min(60, Math.max(15, parseFloat($('vidLen').value) || 30));
   const saved = { pos: camera.position.clone(), tgt: controls.target.clone(), time: $('time').value, pr: renderer.getPixelRatio(), aspect: camera.aspect, playing };
-  playing = false; recording = true; btn.textContent = 'إيقاف التسجيل'; msg.className = 'note';
-  renderer.setPixelRatio(1); renderer.setSize(VW, VH, false); camera.aspect = VW / VH; camera.updateProjectionMatrix();
+  btn.textContent = 'إيقاف التسجيل'; msg.className = 'note';
+  if (!manual) { playing = false; renderer.setPixelRatio(1); renderer.setSize(VW, VH, false); camera.aspect = VW / VH; camera.updateProjectionMatrix(); }
   const font = getComputedStyle(document.body).fontFamily || 'Tahoma, sans-serif';
   let brand = {}; try { if (window.parent !== window && window.parent.qaBrand) brand = window.parent.qaBrand() || {}; } catch (e) { }
   const logoSrc = chk('vidLogo') ? (coLogo || brand.logo || null) : null, logoIm = logoSrc ? await loadImg(logoSrc) : null, ghost = $('vidLogoT').value === 'ghost';
   const addrLines = chk('vidAddr') ? String($('coAddr').value.trim() || brand.addr || '').split(/\n+/).map(t => t.trim()).filter(Boolean).slice(0, 3) : [];
   const band = addrLines.length ? 14 + addrLines.length * 24 : 0;
   const vwarn = chk('vidLogo') && !logoIm ? ' لم يُعثر على لوغو، فارفعه من «بيانات الشركة» في هذه الصفحة.' : '';
-  const plan = vidPlan(), stream = c2.captureStream(30), rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6e6 } : { videoBitsPerSecond: 6e6 }), chunks = [];
+  const plan = manual ? { total: maxT } : vidPlan(), stream = c2.captureStream(30), rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 6e6 } : { videoBitsPerSecond: 6e6 }), chunks = [];
   rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
   const done = new Promise(r => rec.onstop = r);
   let prev = null, segI = -1, blendFrom = null, cancelled = false, start = 0;
   vidStop = () => { cancelled = true; };
   const box = (txt, y, size, bg) => { x.font = `700 ${size}px ${font}`; const w = x.measureText(txt).width + size * 1.4; x.fillStyle = bg; const h = size * 1.7, x0 = (VW - w) / 2; x.beginPath(); if (x.roundRect) x.roundRect(x0, y, w, h, h / 2); else x.rect(x0, y, w, h); x.fill(); x.fillStyle = '#fff'; x.fillText(txt, VW / 2, y + h / 2 + 1); };
+  const paint = (cap, sub, el) => {
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
+    if (cap) box(cap, VH - 118 - band, 34, 'rgba(20,33,43,.78)');
+    if (sub) box(sub, VH - 56 - band, 22, 'rgba(29,87,151,.85)');
+    if (band) { x.fillStyle = 'rgba(16,28,48,.88)'; x.fillRect(0, VH - band, VW, band); x.fillStyle = '#fff'; x.font = `600 18px ${font}`; x.textAlign = 'center'; addrLines.forEach((l, i) => x.fillText(l, VW / 2, VH - band + 19 + i * 24)); }
+    if (logoIm) { const lh = 92, lw = Math.min(220, lh * logoIm.width / logoIm.height), lx = 22, ly = 18;
+      if (ghost) { x.save(); x.globalAlpha = 0.4; x.drawImage(logoIm, lx, ly, lw, lh); x.restore(); }
+      else { x.fillStyle = 'rgba(255,255,255,.93)'; x.beginPath(); if (x.roundRect) x.roundRect(lx - 10, ly - 8, lw + 20, lh + 16, 14); else x.rect(lx - 10, ly - 8, lw + 20, lh + 16); x.fill(); x.drawImage(logoIm, lx, ly, lw, lh); } }
+    x.font = `700 20px ${font}`; x.textAlign = 'right'; x.fillStyle = 'rgba(255,255,255,.92)'; x.fillText($('coName').value.trim() || 'شركة إشراق الودق', VW - 24, 30);
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, VH - 6, VW, 6); x.fillStyle = '#ea580c'; x.fillRect(VW - VW * el / plan.total, VH - 6, VW * el / plan.total, 6);
+  };
+  const hudSub = () => (l => [l[0], l[2] || l[1]].filter(Boolean).join(' · '))($('hud').innerText.split('\n'));
+  let elapsed = 0;
   rec.start(500);
+  if (manual) {
+    recording = 'manual'; const rb = $('vidRecBtn'); rb.hidden = false;
+    await new Promise(res => {
+      vidStop = () => res();
+      vidFrame = ts => {
+        if (!start) start = ts; const el = (ts - start) / 1000; elapsed = el;
+        if (el >= plan.total) { res(); return; }
+        const src = renderer.domElement, sw = src.width, sh = src.height, k = Math.min(sw / VW, sh / VH), cw = VW * k, ch = VH * k;
+        x.fillStyle = '#000'; x.fillRect(0, 0, VW, VH); x.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, VW, VH);
+        paint('', hudSub(), el);
+        rb.textContent = '● إيقاف التسجيل وحفظ الفيديو (' + Math.round(el) + ' / ' + Math.round(plan.total) + ' ث)';
+        msg.textContent = 'جارٍ التسجيل اليدوي… حرّك العرض والشمس كما تريد. ' + Math.round(el) + ' من ' + Math.round(plan.total) + ' ثانية.';
+      };
+    });
+    vidFrame = null; rb.hidden = true;
+  } else {
+  recording = 'auto';
   await new Promise(res => {
     const step = ts => {
-      if (!start) start = ts; const el = (ts - start) / 1000;
+      if (!start) start = ts; const el = (ts - start) / 1000; elapsed = el;
       if (cancelled || el >= plan.total) { res(); return; }
       let k = plan.segs.findIndex(g => el < g.t + g.d); if (k < 0) k = plan.segs.length - 1; const g = plan.segs[k], u = Math.min(1, (el - g.t) / g.d);
       if (k !== segI) { blendFrom = prev; segI = k; }
@@ -2463,29 +2499,21 @@ async function exportVideo() {
       if (g.sun) { $('time').value = g.sun(u); updSun(); }
       renderer.render(scene, camera);
       x.drawImage(renderer.domElement, 0, 0, VW, VH);
-      x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
-      box(g.cap(u), VH - 118 - band, 34, 'rgba(20,33,43,.78)');
-      const sub = g.sub ? g.sub(u) : g.sun ? (l => [l[0], l[2] || l[1]].filter(Boolean).join(' · '))($('hud').innerText.split('\n')) : '';
-      if (sub) box(sub, VH - 56 - band, 22, 'rgba(29,87,151,.85)');
-      if (band) { x.fillStyle = 'rgba(16,28,48,.88)'; x.fillRect(0, VH - band, VW, band); x.fillStyle = '#fff'; x.font = `600 18px ${font}`; x.textAlign = 'center'; addrLines.forEach((l, i) => x.fillText(l, VW / 2, VH - band + 19 + i * 24)); }
-      if (logoIm) { const lh = 92, lw = Math.min(220, lh * logoIm.width / logoIm.height), lx = 22, ly = 18;
-        if (ghost) { x.save(); x.globalAlpha = 0.4; x.drawImage(logoIm, lx, ly, lw, lh); x.restore(); }
-        else { x.fillStyle = 'rgba(255,255,255,.93)'; x.beginPath(); if (x.roundRect) x.roundRect(lx - 10, ly - 8, lw + 20, lh + 16, 14); else x.rect(lx - 10, ly - 8, lw + 20, lh + 16); x.fill(); x.drawImage(logoIm, lx, ly, lw, lh); } }
-      x.font = `700 20px ${font}`; x.textAlign = 'right'; x.fillStyle = 'rgba(255,255,255,.92)'; x.fillText($('coName').value.trim() || 'شركة إشراق الودق', VW - 24, 30);
-      x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, VH - 6, VW, 6); x.fillStyle = '#ea580c'; x.fillRect(VW - VW * el / plan.total, VH - 6, VW * el / plan.total, 6);
+      paint(g.cap(u), g.sub ? g.sub(u) : g.sun ? hudSub() : '', el);
       msg.textContent = 'جارٍ تسجيل الفيديو… ' + Math.round(el) + ' من ' + Math.round(plan.total) + ' ثانية. ابقَ على هذه الصفحة حتى ينتهي.';
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   });
+  }
   rec.stop(); await done; stream.getTracks().forEach(t => t.stop());
   recording = false; vidStop = null; btn.textContent = 'تصدير فيديو';
-  renderer.setPixelRatio(saved.pr); camera.position.copy(saved.pos); controls.target.copy(saved.tgt); $('time').value = saved.time; playing = saved.playing; resize(); updSun(); controls.update();
+  if (!manual) { renderer.setPixelRatio(saved.pr); camera.position.copy(saved.pos); controls.target.copy(saved.tgt); $('time').value = saved.time; playing = saved.playing; resize(); updSun(); controls.update(); }
   if (cancelled) { msg.textContent = 'أُلغي تسجيل الفيديو.'; return; }
   const blob = new Blob(chunks, { type: (mime || 'video/webm').split(';')[0] });
-  window.__lastVideo = { size: blob.size, type: blob.type, secs: plan.total };
+  const secs = manual ? elapsed : plan.total; window.__lastVideo = { size: blob.size, type: blob.type, secs };
   const r = await saveFile('Alwadaq-Design-Video.' + ext, blob).catch(() => 'fail');
-  msg.textContent = r === 'fail' ? 'تعذّر حفظ الفيديو.' : 'تم تصدير الفيديو (' + Math.round(plan.total) + ' ثانية، ' + (blob.size / 1048576).toFixed(1) + ' ميغابايت، ' + ext.toUpperCase() + ').' + vwarn;
+  msg.textContent = r === 'fail' ? 'تعذّر حفظ الفيديو.' : 'تم تصدير الفيديو (' + Math.round(secs) + ' ثانية، ' + (blob.size / 1048576).toFixed(1) + ' ميغابايت، ' + ext.toUpperCase() + ').' + vwarn;
 }
 $('expVid').addEventListener('click', exportVideo);
 $('expPdf').addEventListener('click', () => exportReport('pdf'));
