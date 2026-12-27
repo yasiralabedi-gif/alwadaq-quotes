@@ -937,6 +937,26 @@ function cutPoly(c, L, W) {
   if (c.side === 'E') return [[L - d, o], [L + e, o], [L + e, o + w], [L - d, o + w]];
   return [[-e, o], [d, o], [d, o + w], [-e, o + w]];
 }
+// تكبير مضلع بمسافة t (مجموع إزاحات بمربع) لاكتشاف التلاصق وترك جدار فاصل
+const ring1 = q => [[...q, q[0]]];
+function dilate(q, t) { const D = [[t, 0], [-t, 0], [0, t], [0, -t], [t, t], [t, -t], [-t, t], [-t, -t]]; try { return polygonClipping.union(ring1(q), ...D.map(([dx, dz]) => ring1(q.map(([x, z]) => [x + dx, z + dz])))); } catch (e) { return [ring1(q)]; } }
+const touches = (a, b) => { try { return polygonClipping.intersection(dilate(a, 0.05), ring1(b)).length > 0; } catch (e) { return false; } };
+// يحسب مضلعات الاقتطاع: المتلاصقة تُدمج، إلا إذا طُلب إبقاؤها منفصلة فيُترك بينها جدار
+let csKey = '', csVal = null;
+function cutSet(L, W) {
+  const k = JSON.stringify([L, W, cuts]); if (k === csKey) return csVal;
+  const base = cuts.map(c => cutPoly(c, L, W)), adj = cuts.map(() => []), polys = [];
+  base.forEach((a, i) => base.forEach((b, j) => { if (i !== j && a && b && touches(a, b)) adj[i].push(j); }));
+  base.forEach((q, j) => {
+    if (!q) return; let mp = [ring1(q)];
+    for (let i = 0; i < j; i++) if (base[i] && adj[j].includes(i) && (cuts[i].sep || cuts[j].sep)) {
+      const t = Math.max(0.05, +(cuts[j].sep ? cuts[j].wall : cuts[i].wall) || 0.2);
+      try { mp = polygonClipping.difference(mp, dilate(base[i], t)); } catch (e) {}
+    }
+    mp.forEach(pg => { const r = pg[0].slice(0, -1); if (r.length >= 3) polys.push(r); });
+  });
+  csKey = k; csVal = { polys, adj }; return csVal;
+}
 let shapeKey = '', shapeVal = null;
 function bShape(L, W, polys) {
   if (!polys.length) return null;
@@ -975,10 +995,20 @@ function renderCuts() {
     : `<div class="g2"><label>من أي حافة<select data-ci="${i}" data-ck="side">${Object.entries(CSIDE).map(([k, t]) => `<option value="${k}" ${c.side === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label>يبدأ بعد (م) من الزاوية ${c.side === 'E' || c.side === 'W' ? 'الشمالية' : 'الغربية'}<input type="number" step="0.05" min="0" data-ci="${i}" data-ck="off" value="${Number(c.off)}"></label>
       <label>طول القطع على الحافة (م)<input type="number" step="0.05" min="0.1" data-ci="${i}" data-ck="w" value="${Number(c.w)}"></label>
-      <label>عمق القطع للداخل (م)<input type="number" step="0.05" min="0.1" data-ci="${i}" data-ck="d" value="${Number(c.d)}"></label></div>`) + '</div>').join('');
+      <label>عمق القطع للداخل (م)<input type="number" step="0.05" min="0.1" data-ci="${i}" data-ck="d" value="${Number(c.d)}"></label></div>`)
+    + `<div data-adj="${i}" hidden style="margin-top:8px;padding:8px;border-radius:8px;background:#fff7e6;border:1px solid #f0c36d"><p data-adjt="${i}" style="margin:0 0 6px;font-weight:700"></p>
+      <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="cm${i}" data-ci="${i}" data-ck="sep" value="0" ${c.sep ? '' : 'checked'}> دمج معه (فتحة واحدة)</label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="cm${i}" data-ci="${i}" data-ck="sep" value="1" ${c.sep ? 'checked' : ''}> عدم الدمج (يبقى بينهما جدار فاصل)</label>
+      <label ${c.sep ? '' : 'hidden'} data-wall="${i}">سمك الجدار الفاصل (م)<input type="number" step="0.05" min="0.05" data-ci="${i}" data-ck="wall" value="${Number(c.wall || 0.2)}"></label></div>` + '</div>').join('');
+  syncAdj();
+}
+function syncAdj() {
+  if (!cuts.length) return; const L = Math.max(3, num('bL')), W = Math.max(3, num('bW')), cs = cutSet(L, W);
+  cuts.forEach((c, i) => { const box = document.querySelector(`[data-adj="${i}"]`); if (!box) return; const n = cs.adj[i] || [];
+    box.hidden = !n.length; if (n.length) document.querySelector(`[data-adjt="${i}"]`).textContent = 'هذا الاقتطاع ملاصق للاقتطاع ' + n.map(j => j + 1).join(' و ') + '. هل تريد دمجهما؟'; });
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-$('cutList').addEventListener('input', e => { const t = e.target, i = +t.dataset.ci, k = t.dataset.ck; if (!k || !cuts[i]) return; cuts[i][k] = k === 'side' || k === 'pts' ? t.value : (parseFloat(t.value) || 0); if (k === 'side') renderCuts(); schedule(); });
+$('cutList').addEventListener('input', e => { const t = e.target, i = +t.dataset.ci, k = t.dataset.ck; if (!k || !cuts[i]) return; cuts[i][k] = k === 'side' || k === 'pts' ? t.value : k === 'sep' ? t.value === '1' : (parseFloat(t.value) || 0); if (k === 'sep') { cuts.forEach((c, j) => { if (j !== i && (cutSet(Math.max(3, num('bL')), Math.max(3, num('bW'))).adj[i] || []).includes(j)) c.sep = cuts[i].sep; }); renderCuts(); } if (k === 'side') renderCuts(); else syncAdj(); schedule(); });
 $('cutList').addEventListener('click', e => { const d = e.target.dataset.cdel; if (d !== undefined) { cuts.splice(+d, 1); renderCuts(); schedule(); } });
 $('addCutR').addEventListener('click', () => { const L = num('bL'); cuts.push({ kind: 'rect', side: 'S', off: Math.max(0, +(L / 2 - 2).toFixed(2)), w: 4, d: 2 }); renderCuts(); schedule(); });
 $('addCutP').addEventListener('click', () => { const L = num('bL'), W = num('bW'); cuts.push({ kind: 'pts', pts: [[L - 4, W - 2], [L, W - 2], [L, W], [L - 4, W]].map(q => q.map(v => +v.toFixed(2)).join(', ')).join('\n') }); renderCuts(); schedule(); });
@@ -991,6 +1021,7 @@ function drawPlan(p) {
   let h = `<rect x="0" y="0" width="${p.L}" height="${p.W}" fill="none" stroke="#c9d2dc" stroke-width="${fs * 0.08}" stroke-dasharray="${fs * 0.4} ${fs * 0.3}"/><path d="${path}" fill="#e9eef4" fill-rule="evenodd" stroke="#1d5797" stroke-width="${fs * 0.12}"/>`;
   cutEdges(p).filter(e => !e.onRect).forEach(e => { const l = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]); if (l > 0.25) h += lab((e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2, fmt(l, 2)); });
   h += lab(p.L / 2, -pad / 2, 'شمال ↑ · الطول ' + fmt(p.L, 2) + ' م') + lab(p.L / 2, p.W + pad / 2, 'جنوب');
+  cuts.forEach((c, i) => { const q = cutPoly(c, p.L, p.W); if (!q) return; let x = 0, z = 0; q.forEach(v => { x += v[0]; z += v[1]; }); x /= q.length; z /= q.length; x = Math.min(p.L - fs, Math.max(fs, x)); z = Math.min(p.W - fs * 0.6, Math.max(fs * 0.6, z)); h += `<circle cx="${x}" cy="${z}" r="${fs * 0.75}" fill="#ea580c"/><text x="${x}" y="${z}" font-size="${fs}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-weight="700">${i + 1}</text>`; });
   svg.innerHTML = h;
 }
 renderCuts();
@@ -1072,7 +1103,7 @@ function P() {
     multi: chk('multi'), groups: grp.map(q => q.n), gGap: 1, gDrop: 0.5,
     gGaps: grp.slice(1).map(q => Math.max(0, +q.gap || 0)), gDrops: grp.slice(1).map(q => +q.drop || 0),
     gTilts: grp.map(q => q.tilt === '' ? null : Math.max(0, Math.min(75, +q.tilt))), gN: grp.map(q => q.cnt === '' || q.cnt == null ? null : Math.max(1, +q.cnt)), gMerge: grp.map(q => !!q.merge),
-    cuts: cuts.map(c => cutPoly(c, Math.max(3, num('bL')), Math.max(3, num('bW')))).filter(Boolean),
+    cuts: cutSet(Math.max(3, num('bL')), Math.max(3, num('bW'))).polys,
     nbs: nbs.map(n => ({ side: n.side, w: Math.max(1, +n.w || 1), d: Math.max(1, +n.d || 1), h: Math.max(1, +n.h || 1), dist: Math.max(0, +n.dist || 0), off: +n.off || 0 })), nb: nbs.length > 0,
     obs: obs.map(o => { const t = o.type || 'room', w = Math.max(0.2, o.w); if (t === 'stairs' && o.style === 'wall') { const e = wallLadGeom(o, num('bL'), num('bW')); return { type: t, style: 'wall', face: o.face || 'E', ePos: o.ePos, sw: o.sw, eFrom: Math.max(0, o.eFrom || 0), cage: o.cage !== false, weld: !!o.weld, x: e.x, z: e.z, w: e.w, d: e.d, h: Math.max(0.3, o.h), top: false }; }
       if (t === 'stairs' && o.style === 'escape') { const e = escGeom(o, num('bL'), num('bW'), num('bH')); return { type: t, style: 'escape', face: o.face || 'E', ePos: o.ePos, sw: o.sw, x: e.x, z: e.z, w: e.w, d: e.d, h: Math.max(0.3, o.h), top: false }; }
@@ -1380,7 +1411,7 @@ function build() {
   const dl = (txt, x, z) => { const s = label(txt, '#14212b'), k = Math.max(p.L, p.W) * 0.16; s.scale.set(k * 1.6, k * 0.4, 1); s.position.set(x, topY, z); world.add(s); };
   dl('الطول ' + fmt(p.L, 2) + ' م', p.L / 2, p.W + 0.8); dl('العرض ' + fmt(p.W, 2) + ' م', p.L + 0.8, p.W / 2);
   cutEdges(p).filter(e => !e.onRect).forEach(e => { const l = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]); if (l < 0.3) return; const s = label(fmt(l, 2) + ' م', '#1d5797'), k = Math.max(p.L, p.W) * 0.1; s.scale.set(k * 1.6, k * 0.4, 1); s.position.set((e.a[0] + e.b[0]) / 2, topY, (e.a[1] + e.b[1]) / 2); world.add(s); });
-  drawPlan(p);
+  drawPlan(p); syncAdj();
   LR.B.forEach((b, i) => {
     const isPar = b.kind === 'par', isNb = b.kind === 'nb';
     if (b.kind === 'parSeg') { const q = b.seg, l = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]), m = new THREE.Mesh(new THREE.BoxGeometry(l, b.y1 - p.H + p.pH, q.t), M.par);
