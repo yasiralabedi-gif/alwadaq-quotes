@@ -462,10 +462,12 @@ const isWeld = o => isWallLad(o) && o.weld;
 const ladSide = o => ({ E: 'x1', W: 'x0', S: 'z1', N: 'z0' })[o.face || 'E'];
 const SUPO = o => !o.type || o.type === 'room' || o.type === 'other';
 const walkOf = (p, k) => (p.gWalk && p.gWalk[k] > 0 ? p.gWalk[k] : 0);
-const gapOf = (p, k) => Math.max(p.gGaps && p.gGaps[k - 1] != null ? p.gGaps[k - 1] : (p.gGap ?? 1), walkOf(p, k - 1));
+const walkBack = (p, k) => walkOf(p, k) > 0 && p.gWalkS && p.gWalkS[k] === 'back' ? walkOf(p, k) : 0;
+const walkFront = (p, k) => walkOf(p, k) > 0 && !(p.gWalkS && p.gWalkS[k] === 'back') ? walkOf(p, k) : 0;
+const gapOf = (p, k) => Math.max(p.gGaps && p.gGaps[k - 1] != null ? p.gGaps[k - 1] : (p.gGap ?? 1), walkBack(p, k - 1) + walkFront(p, k));
 const dropOf = (p, k) => (p.gDrops && p.gDrops[k - 1] != null ? p.gDrops[k - 1] : (p.gDrop ?? 0.5));
 const tiltOf = (p, k) => (p.multi && p.gTilts && p.gTilts[k] != null ? p.gTilts[k] : p.tilt);
-const isMerged = (p, k) => !!(p.multi && k > 0 && p.gMerge && p.gMerge[k] && !walkOf(p, k - 1));
+const isMerged = (p, k) => !!(p.multi && k > 0 && p.gMerge && p.gMerge[k] && !walkBack(p, k - 1) && !walkFront(p, k));
 const dhNext = (p, k, pr) => isMerged(p, k) ? pr.dh + pr.rise : Math.max(0.1 - p.hF, pr.dh + pr.rise - dropOf(p, k));
 // مجموعات الميز: كل مجموعة سطح مائل مستقل بميلها؛ الأولى في الأمام (جهة الشمس)
 function geom(p, dev) {
@@ -529,7 +531,10 @@ function mkUnit(a, p, g, s0, tb, row, col, sub) {
 // ممرات التنظيف: شريط ملاصق خلف كل مجموعة اختارها المستخدم، بطول السلسلة
 function walkStrips(p, u, g) {
   const out = [], s0 = u.s0 - p.gap / 2, s1 = u.s0 + g.along + p.gap / 2;
-  u.G.forEach(q => { const w = walkOf(p, q.gr.idx); if (w > 0) out.push({ w, q: [u.W(s0, q.b - w), u.W(s1, q.b - w), u.W(s1, q.b), u.W(s0, q.b)] }); });
+  // ممر مرتفع ملاصق لحافة اللوح: الأمامية (السفلى) أو الخلفية (العليا)، بارتفاع تلك الحافة
+  u.G.forEach(q => { const k = q.gr.idx, wf = walkFront(p, k), wb = walkBack(p, k);
+    if (wf > 0) out.push({ w: wf, y: q.yR(q.f) + 0.08, q: [u.W(s0, q.f), u.W(s1, q.f), u.W(s1, q.f + wf), u.W(s0, q.f + wf)] });
+    if (wb > 0) out.push({ w: wb, y: q.yR(q.b) + 0.08, q: [u.W(s0, q.b - wb), u.W(s1, q.b - wb), u.W(s1, q.b), u.W(s0, q.b)] }); });
   return out;
 }
 function fillArea(a, p, g, pitch, B) {
@@ -554,7 +559,8 @@ function fillArea(a, p, g, pitch, B) {
   for (let i = 0; i < PS; i++) for (let j = 0; j < (p.flush && a.id === 'roof' ? 1 : 8); j++) {
     const U = []; let row = 0;
     const lastG = g.groups[g.groups.length - 1], minDep = Math.min(...g.groups.map(q => q.dep));
-    for (let tb = tMax - g.dep + lastG.tOff - j / 8 * pitch; tb + g.dep >= tMin + minDep - 1e-6; tb -= pitch, row++) {
+    const fw0 = walkFront(p, g.groups[0].idx);
+    for (let tb = tMax - g.dep + lastG.tOff - fw0 - j / 8 * pitch; tb + g.dep >= tMin + minDep - 1e-6; tb -= pitch, row++) {
       let col = 0;
       for (let s0 = sStart0 + i / PS * step; s0 + g.along <= sMax + 1e-6; s0 += step, col++) {
         for (const sb of subs) {
@@ -562,8 +568,7 @@ function fillArea(a, p, g, pitch, B) {
           if (!u.fp.every(q => q.x >= a.x0 - 1e-6 && q.x <= a.x1 + 1e-6 && q.z >= a.z0 - 1e-6 && q.z <= a.z1 + 1e-6)) continue;
           if (ex.some(e => sat(u.fp, e))) continue;
           if (a.cuts && hitsCut(u.fp, a.cuts, a.cutM)) continue;
-          const wsB = walkOf(p, g.groups[u.sub[1]].idx) > 0 ? walkStrips(p, u, g).pop() : null;
-          if (wsB) { const q = wsB.q; if (!q.every(v => v.x >= a.x0 - 0.05 && v.x <= a.x1 + 0.05 && v.z >= a.z0 - 0.05 && v.z <= a.z1 + 0.05) || ex.some(e => sat(q, e)) || (a.cuts && hitsCut(q, a.cuts, 0))) continue; }
+          if (walkStrips(p, u, g).some(({ q }) => !q.every(v => v.x >= a.x0 - 0.05 && v.x <= a.x1 + 0.05 && v.z >= a.z0 - 0.05 && v.z <= a.z1 + 0.05) || ex.some(e => sat(q, e)) || (a.cuts && hitsCut(q, a.cuts, 0)))) continue;
           if (dirs.length && u.pts.some(pt => dirs.some(d => B.some(b => hitBox(pt, d, b))))) continue;
           U.push(u); break;
         }
@@ -575,7 +580,7 @@ function fillArea(a, p, g, pitch, B) {
 }
 function layout(p, dev) {
   const g = geom(p, dev ?? p.dev), pc = pitchCalc(p, g), B = shadeBoxes(p);
-  { const wl = walkOf(p, g.groups[g.groups.length - 1].idx); if (wl > 0 && pc.pitch < g.dep + wl) { pc.pitch = g.dep + wl; pc.gap = wl; } }
+  { const wl = walkBack(p, g.groups[g.groups.length - 1].idx) + walkFront(p, g.groups[0].idx); if (wl > 0 && pc.pitch < g.dep + wl) { pc.pitch = g.dep + wl; pc.gap = wl; } }
   const pt = p.par ? p.pT : 0, m = pt + p.setb, areas = [];
   const oB = p.ovB || 0, oS = p.ovS || 0, oF = p.ovF || 0, oO = p.ovO || 0;
   const excl = p.obs.filter(o => !isWeld(o)).map(o => o.top && oO > 0 ? { x: o.x - oO, z: o.z - oO, w: o.w + 2 * oO, d: o.d + 2 * oO } : o);
@@ -806,7 +811,7 @@ function manualLayout(p) {
   });
   const sA = Math.min(...span.map(x => x.sA)), sB = Math.max(...span.map(x => x.sB));
   // رفع المجموعات فوق العوائق التي تمر فوقها
-  const base = p.H + (p.fromPar && p.par ? p.pH + p.hF : p.hF), tF = E.tMax, clr = 0.35;
+  const base = p.H + (p.fromPar && p.par ? p.pH + p.hF : p.hF), tF = E.tMax - walkFront(p, 0), clr = 0.35;
   const W = (s, t) => ({ x: a.cx + s * g.r.x + t * g.f.x, z: a.cz + s * g.r.z + t * g.f.z });
   g.groups.forEach((gr, k) => {
     if (k > 0) gr.dh = dhNext(pm, k, g.groups[k - 1]);
@@ -822,7 +827,7 @@ function manualLayout(p) {
   });
   // المجاميع التي تتسع في العمق
   let last = -1; g.groups.forEach((gr, k) => { if (tF - gr.tOff - gr.dep >= E.tMin - 1e-6) last = k; });
-  if (last >= 0 && walkOf(p, last) > 0 && tF - g.groups[last].tOff - g.groups[last].dep - walkOf(p, last) < E.tMin - 1e-6) info.warn.push(`لا يتسع ممر التنظيف خلف المجموعة ${last + 1} داخل حدود السطح؛ قلّل عرضه أو عدد الطبقات.`);
+  if (last >= 0 && walkBack(p, last) > 0 && tF - g.groups[last].tOff - g.groups[last].dep - walkBack(p, last) < E.tMin - 1e-6) info.warn.push(`لا يتسع ممر التنظيف خلف المجموعة ${last + 1} داخل حدود السطح؛ قلّل عرضه أو عدد الطبقات.`);
   if (last < g.groups.length - 1) info.warn.push(`عمق الميز ${g.dep.toFixed(2)} م أكبر من المتاح ${avail.toFixed(2)} م؛ وُضعت ${last + 1} مجاميع فقط.`);
   let units = [];
   for (let k = 0; k <= last; k++) for (let i = 0; i < span[k].n; i++) units.push(mkUnit(a, p, g, span[k].sA + i * (g.along + p.gap), tF - g.dep, 0, i, [k, k]));
@@ -905,7 +910,8 @@ function renderGrp() {
       ${i > 0 ? `<label>الفاصلة قبلها (م)<input type="number" step="0.1" min="0" data-gi="${i}" data-gk="gap" value="${Number(q.gap)}" ${q.merge ? 'disabled' : ''}></label>
       <label>أوطأ من السابقة (م)<input type="number" step="0.05" data-gi="${i}" data-gk="drop" value="${Number(q.drop)}" ${q.merge ? 'disabled' : ''}></label>` : ''}
     </div>
-    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px"><label class="sw" style="margin:0"><input type="checkbox" data-gi="${i}" data-gk="walk" ${q.walk ? 'checked' : ''}> ممر تنظيف خلف هذه السلسلة</label>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px"><label class="sw" style="margin:0"><input type="checkbox" data-gi="${i}" data-gk="walk" ${q.walk ? 'checked' : ''}> ممر تنظيف مرتفع ملاصق لحافة الألواح</label>
+      <label style="display:${q.walk ? 'flex' : 'none'};gap:6px;align-items:center;margin:0">مكانه<select data-gi="${i}" data-gk="walkS"><option value="front" ${q.walkS !== 'back' ? 'selected' : ''}>عند الحافة السفلى (الأمامية)</option><option value="back" ${q.walkS === 'back' ? 'selected' : ''}>عند الحافة العليا (الخلفية)</option></select></label>
       <label style="display:${q.walk ? 'flex' : 'none'};gap:6px;align-items:center;margin:0">عرض الممر (م)<input type="number" step="0.05" min="0.1" data-gi="${i}" data-gk="walkW" value="${Number(q.walkW || 0.6)}" style="width:80px"></label></div></div>`).join('');
   grpTotal();
 }
@@ -919,6 +925,7 @@ $('grpList').addEventListener('click', e => {
 $('grpList').addEventListener('input', e => {
   const t = e.target, i = +t.dataset.gi, k = t.dataset.gk; if (!k || !grp[i]) return;
   if (k === 'merge') { grp[i].merge = t.checked; renderGrp(); }
+  else if (k === 'walkS') grp[i].walkS = t.value;
   else if (k === 'walk') { grp[i].walk = t.checked; if (t.checked && !grp[i].walkW) grp[i].walkW = 0.6; renderGrp(); }
   else if (k === 'n') { grp[i].n = Math.max(1, Math.min(5, Math.round(+t.value || 1))); toManual(); }
   else if (k === 'tilt') grp[i].tilt = t.value === '' ? '' : (parseFloat(t.value) || 0);
@@ -1119,7 +1126,7 @@ function P() {
     mSide: Math.max(0, num('mSide')), mBack: Math.max(0, num('mBack')), mLast: $('mLast').value, mRaise: chk('mRaise'),
     multi: chk('multi'), groups: grp.map(q => q.n), gGap: 1, gDrop: 0.5,
     gGaps: grp.slice(1).map(q => Math.max(0, +q.gap || 0)), gDrops: grp.slice(1).map(q => +q.drop || 0),
-    gTilts: grp.map(q => q.tilt === '' ? null : Math.max(0, Math.min(75, +q.tilt))), gN: grp.map(q => q.cnt === '' || q.cnt == null ? null : Math.max(1, +q.cnt)), gMerge: grp.map(q => !!q.merge), gWalk: grp.map(q => q.walk ? Math.max(0.1, +q.walkW || 0.6) : 0),
+    gTilts: grp.map(q => q.tilt === '' ? null : Math.max(0, Math.min(75, +q.tilt))), gN: grp.map(q => q.cnt === '' || q.cnt == null ? null : Math.max(1, +q.cnt)), gMerge: grp.map(q => !!q.merge), gWalk: grp.map(q => q.walk ? Math.max(0.1, +q.walkW || 0.6) : 0), gWalkS: grp.map(q => q.walkS === 'back' ? 'back' : 'front'),
     cuts: cutSet(Math.max(3, num('bL')), Math.max(3, num('bW'))).polys,
     nbs: nbs.map(n => ({ side: n.side, w: Math.max(1, +n.w || 1), d: Math.max(1, +n.d || 1), h: Math.max(1, +n.h || 1), dist: Math.max(0, +n.dist || 0), off: +n.off || 0 })), nb: nbs.length > 0,
     obs: obs.map(o => { const t = o.type || 'room', w = Math.max(0.2, o.w); if (t === 'stairs' && o.style === 'wall') { const e = wallLadGeom(o, num('bL'), num('bW')); return { type: t, style: 'wall', face: o.face || 'E', ePos: o.ePos, sw: o.sw, eFrom: Math.max(0, o.eFrom || 0), cage: o.cage !== false, weld: !!o.weld, x: e.x, z: e.z, w: e.w, d: e.d, h: Math.max(0.3, o.h), top: false }; }
@@ -1452,16 +1459,22 @@ function build() {
       } });
     });
     dyn.add(panelsIM);
-    let wn = 0, wlen = 0; const wq = [];
-    LR.units.forEach(u => walkStrips(p, u, g).forEach(x => { wq.push({ q: x.q, y: u.a.y }); wn++; wlen += g.along + p.gap; }));
+    let wn = 0, wlen = 0, wposts = 0; const wq = [];
+    LR.units.forEach(u => walkStrips(p, u, g).forEach(x => { wq.push({ ...x, base: u.a.y }); wn++; wlen += g.along + p.gap; }));
     if (wq.length) {
-      const pos = []; wq.forEach(({ q, y }) => { const Y = y + 0.025; [[0, 1, 2], [0, 2, 3]].forEach(t => t.forEach(i => pos.push(q[i].x, Y, q[i].z))); });
-      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
-      const wm = new THREE.Mesh(geo, M.walk || (M.walk = new THREE.MeshStandardMaterial({ color: 0x6f8496, roughness: .8, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }))); wm.receiveShadow = true; dyn.add(wm);
-      const ln = []; wq.forEach(({ q, y }) => { for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; ln.push(a.x, y + 0.03, a.z, b.x, y + 0.03, b.z); } });
-      const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(ln, 3)); dyn.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xf5f7fa })));
+      const dM = M.walk || (M.walk = new THREE.MeshStandardMaterial({ color: 0x9aa4ad, roughness: .55, metalness: .4 }));
+      const deck = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), dM, wq.length), posts = [];
+      const Xv = new THREE.Vector3(g.r.x, 0, g.r.z), Yv = new THREE.Vector3(0, 1, 0), Zv = new THREE.Vector3().crossVectors(Xv, Yv), mm = new THREE.Matrix4();
+      wq.forEach((x, i) => { const [a, b, c, d] = x.q, cx = (a.x + b.x + c.x + d.x) / 4, cz = (a.z + b.z + c.z + d.z) / 4, len = Math.hypot(b.x - a.x, b.z - a.z);
+        mm.makeBasis(Xv, Yv, Zv); mm.scale(new THREE.Vector3(len, 0.04, x.w)); mm.setPosition(cx, x.y - 0.02, cz); deck.setMatrixAt(i, mm);
+        const n = Math.max(1, Math.ceil(len / 2)); for (let j = 0; j <= n; j++) { if (j === 0 && i > 0) continue; const u2 = j / n; [[a, b], [d, c]].forEach(([e0, e1]) => posts.push({ x: e0.x + (e1.x - e0.x) * u2, z: e0.z + (e1.z - e0.z) * u2, y0: x.base, y1: x.y - 0.04 })); } });
+      deck.castShadow = deck.receiveShadow = true; dyn.add(deck);
+      const ph = posts.filter(q => q.y1 - q.y0 > 0.05), pM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.steel || dM, ph.length);
+      ph.forEach((q, i) => { mm.makeScale(0.05, q.y1 - q.y0, 0.05); mm.setPosition(q.x, (q.y0 + q.y1) / 2, q.z); pM.setMatrixAt(i, mm); }); pM.castShadow = true; dyn.add(pM); wposts = ph.length;
+      const ln = []; wq.forEach(x => { for (let i = 0; i < 4; i++) { const a = x.q[i], b = x.q[(i + 1) % 4]; ln.push(a.x, x.y + 0.002, a.z, b.x, x.y + 0.002, b.z); } });
+      const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(ln, 3)); dyn.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x4a5560 })));
     }
-    LR.walk = { n: wn, len: wlen };
+    LR.walk = { n: wn, len: wlen, posts: wposts };
   }
   // الحديد
   if (ST.bars.length && chk('showSteel')) {
@@ -1578,7 +1591,7 @@ function stats(p, L0) {
     ${p.lmode === 'manual' ? `<div class="kpi"><b>${fmt(LR.g.dep, 2)} م</b><span>عمق الميز</span></div>
     <div class="kpi"><b>${fmt(Math.max(...LR.g.groups.map(q => q.dh + q.rise)) + (LR.manual.base - p.H), 2)} م</b><span>أعلى نقطة فوق السطح</span></div>` : `<div class="kpi"><b>${fmt(LR.pitch, 2)} م</b><span>من صف إلى صف</span></div>
     <div class="kpi"><b>${fmt(LR.rowGap, 2)} م</b><span>الممر بين الصفوف</span></div>`}
-  </div>${LR.walk && LR.walk.n ? `<p class="note">ممرات التنظيف: طولها الكلي ${fmt(LR.walk.len, 1)} م، ملاصقة لخلف السلاسل المختارة، بالعرض الذي حددته.</p>` : ''}${p.lmode === 'manual' ? manInfo(p) : rowInfo(p) + cmp + cap}`;
+  </div>${LR.walk && LR.walk.n ? `<p class="note">ممرات التنظيف المرتفعة: طولها الكلي ${fmt(LR.walk.len, 1)} م، ملاصقة لحافة ألواح السلاسل المختارة وبارتفاعها، على ${LR.walk.posts.toLocaleString('en-US')} قائمة تقريباً.</p>` : ''}${p.lmode === 'manual' ? manInfo(p) : rowInfo(p) + cmp + cap}`;
   const Cn = ST.cnt, K = [['leg', 'أرجل عمودية'], ['raf', 'جسور مائلة (حاملة)'], ['rail', 'مدادات أفقية (ريلات)'], ['br', 'تقوية مائلة'], ['weld', 'قوائم ملحومة على السلّم']];
   const n6 = v => Math.ceil(v / 6 - 1e-9).toLocaleString('en-US'), I = v => v.toLocaleString('en-US');
   const tot = { n: 0, len: 0 }, sum = {};
