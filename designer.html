@@ -193,6 +193,20 @@ td{padding:6px 0;border-bottom:1px solid var(--line)}td.n{text-align:left;font-v
       <label>عرض المبنى (م)<input type="number" id="bW" value="15" step="0.1" min="3"></label>
       <label>ارتفاع المبنى (م)<input type="number" id="bH" value="9" step="0.1" min="2"></label>
     </div>
+    <p style="font-weight:700;margin:12px 0 4px">السقف</p>
+    <div class="g2">
+      <label>نوع السقف<select id="roofType"><option value="conc">صب كونكريت مع شتايكر</option><option value="sand">سندويج بنل (ألواح معدنية معزولة)</option></select></label>
+      <label>شكل السقف<select id="roofShape"><option value="flat">مستوٍ</option><option value="gable">كوخ (جملون بميلين)</option></select></label>
+    </div>
+    <div id="gableBox" hidden>
+      <div class="g2">
+        <label>اتجاه القمة<select id="ridgeAx"><option value="x">بطول المبنى (الميلان نحو الجنوب والشمال)</option><option value="z">بعرض المبنى (الميلان نحو الشرق والغرب)</option></select></label>
+        <label>ارتفاع القمة فوق حافة السقف (م)<input type="number" id="ridgeH" value="1.5" step="0.1" min="0.2"></label>
+        <label id="ridgePosL">بُعد القمة عن الحافة الجنوبية (م)<input type="number" id="ridgePos" value="7.5" step="0.1" min="0.3"></label>
+        <label>الألواح توضع على<select id="gFaces"><option value="best">الجانب الأقرب للجنوب فقط</option><option value="both">الجانبين</option></select></label>
+      </div>
+      <p class="hint" id="gableInfo" style="margin:4px 0 0"></p>
+    </div>
     <p style="font-weight:700;margin:12px 0 4px">شكل البناية (اقتطاع أجزاء)</p>
     <p class="hint" style="margin:0 0 6px">إذا لم تكن البناية مستطيلة، اقتطع منها أجزاء بالأبعاد. الجزء المقتطع يُزال بكامل ارتفاع البناية، وتُبنى التشريفة على حدوده الجديدة، ولا توضع فيه ألواح.</p>
     <svg id="planPrev" viewBox="0 0 100 100" style="width:100%;max-height:220px;background:#fff;border:1px solid #dde3ea;border-radius:10px;margin-bottom:8px" aria-label="مخطط البناية من الأعلى"></svg>
@@ -464,7 +478,7 @@ function shadeBoxes(p) {
     B.push({ x0: 0, x1: L, y0: H, y1, z0: 0, z1: t, kind: 'par' }, { x0: 0, x1: L, y0: H, y1, z0: W - t, z1: W, kind: 'par' },
       { x0: 0, x1: t, y0: H, y1, z0: 0, z1: W, kind: 'par' }, { x0: L - t, x1: L, y0: H, y1, z0: 0, z1: W, kind: 'par' });
   }
-  p.obs.forEach(o => { if (!isWallLad(o)) B.push({ x0: o.x, x1: o.x + o.w, y0: H, y1: H + o.h, z0: o.z, z1: o.z + o.d, kind: 'obs' }); });
+  p.obs.forEach(o => { const yb = p.roofY ? p.roofY(o.x + o.w / 2, o.z + o.d / 2) : H; if (!isWallLad(o)) B.push({ x0: o.x, x1: o.x + o.w, y0: yb, y1: yb + o.h, z0: o.z, z1: o.z + o.d, kind: 'obs' }); });
   nbBoxes(p).forEach(b => { b.kind = 'nb'; B.push(b); });
   return B;
 }
@@ -527,7 +541,7 @@ function mkUnit(a, p, g, s0, tb, row, col, sub) {
   sub = sub || [0, g.groups.length - 1];
   const tFull = tb + g.dep, gs = g.groups.slice(sub[0], sub[1] + 1);
   const W = (s, t) => ({ x: a.cx + s * g.r.x + t * g.f.x, z: a.cz + s * g.r.z + t * g.f.z });
-  const base = a.y + (a.id === 'roof' && p.fromPar && p.par ? p.pH + p.hF : p.hF);
+  const base = (a.yAt ? a.yAt(W(s0, tFull)) : a.y) + (a.id === 'roof' && p.fromPar && p.par ? p.pH + p.hF : p.hF);
   const last = gs[gs.length - 1], fr = tFull - gs[0].tOff, bk = tFull - last.tOff - last.dep;
   const fp = [W(s0, bk), W(s0 + g.along, bk), W(s0 + g.along, fr), W(s0, fr)];
   const G = gs.map(gr => {
@@ -1069,6 +1083,12 @@ const OTYPES = {
   tank: { n: 'خزان ماء', d: { w: 1.2, d: 1.2, h: 1.9 } },
   shaft: { n: 'فتحة تهوية (منور)', d: { w: 1.2, d: 1.2, h: 0.3 } },
   ac: { n: 'وحدة سبلت خارجية', d: { w: 0.9, d: 0.4, h: 0.75 } },
+  sky: { n: 'سكاي لايت (فتحة إنارة زجاجية)', d: { w: 1.5, d: 1.5, h: 0.5, style: 'dome' } },
+  chim: { n: 'مدخنة / أنبوب تهوية', d: { w: 0.35, d: 0.35, h: 1.2, style: 'pipe' } },
+  swh: { n: 'سخان شمسي', d: { w: 2.0, d: 1.6, h: 1.5 } },
+  dish: { n: 'صحن ستلايت', d: { w: 0.9, d: 0.9, h: 1.2 } },
+  mast: { n: 'عمود هوائي / برج إنترنت', d: { w: 0.4, d: 0.4, h: 4 } },
+  hvac: { n: 'وحدة تكييف مركزي (باكج)', d: { w: 2.2, d: 1.2, h: 1.3 } },
   other: { n: 'عائق آخر', d: { w: 2, d: 2, h: 2.5 } }
 };
 const stairWD = o => {
@@ -1097,6 +1117,9 @@ const oFields = o => {
   if (o.type === 'tank') return [...pos, ['w', 'القطر (م)'], ['h', 'الارتفاع الكلي مع القاعدة (م)']];
   if (o.type === 'shaft') return [...pos, ['w', 'طول الفتحة (م)'], ['d', 'عرض الفتحة (م)'], ['h', 'ارتفاع الحافة (م)']];
   if (o.type === 'ac') return [...pos, ['w', 'العرض (م)'], ['d', 'العمق (م)'], ['h', 'الارتفاع (م)']];
+  if (o.type === 'chim' && o.style !== 'box') return [...pos, ['w', 'القطر (م)'], ['h', 'الارتفاع (م)']];
+  if (o.type === 'dish' || o.type === 'mast') return [...pos, ['w', o.type === 'dish' ? 'قطر الصحن (م)' : 'عرض القاعدة (م)'], ['h', 'الارتفاع (م)']];
+  if (o.type === 'sky') return [...pos, ['w', 'الطول شرق–غرب (م)'], ['d', 'العرض شمال–جنوب (م)'], ['h', 'الارتفاع عن السطح (م)']];
   return [...pos, ['w', 'طول شرق–غرب'], ['d', 'عرض شمال–جنوب'], ['h', 'الارتفاع (م)']];
 };
 function renderObs() {
@@ -1105,6 +1128,8 @@ function renderObs() {
   <div class="g3">${oFields(o).map(([k, t]) => `<label>${t}<input type="number" step="0.05" data-i="${i}" data-k="${k}" value="${Number(o[k])}"></label>`).join('')}
   ${o.type === 'stairs' ? `<label>شكل الدرج<select data-i="${i}" data-k="style">${[['concrete', 'خرساني بدرجات'], ['ladder', 'سلّم عمال بقدمين'], ['wall', 'سلّم طوارئ عمودي مثبت على الجدار الخارجي'], ['escape', 'درج طوارئ ملاصق لجدار البناية']].map(([k, t]) => `<option value="${k}" ${(o.style || 'concrete') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
   <label>${o.style === 'escape' || o.style === 'wall' ? 'على جدار' : o.style === 'ladder' ? 'يستند نحو' : 'يصعد نحو'}<select data-i="${i}" data-k="face">${[['N', 'الشمال'], ['S', 'الجنوب'], ['E', 'الشرق'], ['W', 'الغرب']].map(([k, t]) => `<option value="${k}" ${o.face === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
+  ${o.type === 'sky' ? `<label>شكل السكاي لايت<select data-i="${i}" data-k="style">${[['dome', 'قبة زجاجية'], ['pyr', 'هرم زجاجي'], ['flat', 'زجاج مستوٍ على رقبة']].map(([k, t]) => `<option value="${k}" ${o.style === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
+  ${o.type === 'chim' ? `<label>الشكل<select data-i="${i}" data-k="style">${[['pipe', 'أنبوب معدني دائري'], ['box', 'مدخنة بناء مربعة']].map(([k, t]) => `<option value="${k}" ${o.style === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
   ${o.type === 'ac' ? `<label>اتجاه المروحة<select data-i="${i}" data-k="face">${[['S', 'جنوب'], ['N', 'شمال'], ['E', 'شرق'], ['W', 'غرب']].map(([k, t]) => `<option value="${k}" ${o.face === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}</div>
   ${o.type === 'stairs' && o.style === 'wall' ? `<label class="sw"><input type="checkbox" data-i="${i}" data-k="cage" ${o.cage !== false ? 'checked' : ''}> قفص حماية حول السلّم</label><label class="sw"><input type="checkbox" data-i="${i}" data-k="weld" ${o.weld ? 'checked' : ''}> ربط هيكل الألواح بالسلّم باللحام (يمتد الهيكل فوقه خارج الجدار)</label><p class="hint" style="margin:4px 0 0">سلّم حديدي عمودي مثبت بكتائف على الجدار الخارجي، درجاته كل 30 سم، وقائماه يرتفعان مستقيمين فوق السطح كمقبضين للصعود السريع.</p>` : o.type === 'stairs' && o.style === 'escape' ? `<p class="hint" style="margin:4px 0 0">درج حديدي خارج المبنى ملاصق للجدار، يصعد من الأرض إلى السطح بمطالع متعاكسة وبسطات.</p>` : o.type === 'stairs' && o.style === 'ladder' ? `<p class="hint" style="margin:4px 0 0">سلّم بقائمين ودرجات كل 30 سم، مائل 75° تقريباً.</p>` : o.type === 'stairs' ? `<p class="hint" style="margin:4px 0 0">${Math.max(2, Math.round(o.h / 0.175)).toLocaleString('en-US')} درجة، ارتفاع الدرجة ${fmt(o.h / Math.max(2, Math.round(o.h / 0.175)) * 100, 1)} سم وعمقها ${fmt(o.sl / Math.max(2, Math.round(o.h / 0.175)) * 100, 1)} سم.</p>` : ''}
   ${o.type === 'room' || o.type === 'other' ? `<label class="sw"><input type="checkbox" data-i="${i}" data-k="top" ${o.top ? 'checked' : ''}> وضع ألواح فوق هذا العائق</label>` : `<p class="hint" style="margin:4px 0 0">${o.type === 'shaft' ? 'لا تُوضع أرجل داخل الفتحة؛ يمكن أن يمر الهيكل فوقها.' : 'لا ترتكز الأرجل عليه؛ يمكن أن يمر الهيكل فوقه.'}</p>`}</div>`).join('')
@@ -1115,11 +1140,12 @@ $('obsList').addEventListener('input', e => {
   const o = obs[i];
   if (k === 'type') { const cx = o.x + o.w / 2, cz = o.z + o.d / 2; o.type = t.value; Object.assign(o, OTYPES[o.type].d); o.x = Math.max(0, +(cx - o.w / 2).toFixed(2)); o.z = Math.max(0, +(cz - o.d / 2).toFixed(2)); if (o.type !== 'room' && o.type !== 'other') o.top = false; if (o.type === 'ac') o.face = o.face || 'S'; if (o.type === 'stairs') stairWD(o); renderObs(); }
   else if (k === 'face') { o.face = t.value; if (o.type === 'stairs') { stairWD(o); renderObs(); } }
+  else if (k === 'style' && o.type !== 'stairs') { o.style = t.value; if (o.type === 'chim') { if (o.style === 'box') Object.assign(o, { w: 0.6, d: 0.6, h: 1.2 }); else Object.assign(o, { w: 0.35, d: 0.35 }); } renderObs(); }
   else if (k === 'style') { o.style = t.value; Object.assign(o, o.style === 'ladder' ? { sw: 0.5, h: 3.0 } : o.style === 'escape' ? { sw: 1.0, h: 1.0, ePos: 1, face: 'E' } : o.style === 'wall' ? { sw: 0.5, h: 1.1, ePos: 1, eFrom: 0, face: 'E', cage: true } : { sw: 1.0, sl: 4.2, h: 2.8 }); stairWD(o); renderObs(); }
   else if (k === 'top') o.top = t.checked;
   else if (k === 'cage') o.cage = t.checked;
   else if (k === 'weld') o.weld = t.checked;
-  else { o[k] = parseFloat(t.value) || 0; if (o.type === 'tank' && k === 'w') o.d = o.w; if (o.type === 'stairs') { stairWD(o); if (k === 'h' || k === 'sl') renderObs(); } }
+  else { o[k] = parseFloat(t.value) || 0; if ((o.type === 'tank' || o.type === 'dish' || o.type === 'mast' || (o.type === 'chim' && o.style !== 'box')) && k === 'w') o.d = o.w; if (o.type === 'stairs') { stairWD(o); if (k === 'h' || k === 'sl') renderObs(); } }
   schedule();
 });
 $('obsList').addEventListener('click', e => { if (e.target.dataset.place !== undefined) { setTool('place', +e.target.dataset.place); return; } const d = e.target.dataset.del; if (d !== undefined) { obs.splice(+d, 1); renderObs(); schedule(); } });
@@ -1127,7 +1153,7 @@ $('addObs').addEventListener('click', () => { obs.push({ type: 'tank', x: 8, z: 
 
 function P() {
   return {
-    L: Math.max(3, num('bL')), W: Math.max(3, num('bW')), H: Math.max(1, num('bH')),
+    L: Math.max(3, num('bL')), W: Math.max(3, num('bW')), H: Math.max(1, num('bH')), roofType: $('roofType').value, roofShape: $('roofShape').value, ridgeAx: $('ridgeAx').value, ridgeH: Math.max(0.2, num('ridgeH')), ridgePos: num('ridgePos'), gFaces: $('gFaces').value,
     par: chk('parOn'), pH: Math.max(0, num('pH')), pT: Math.max(0.05, num('pT')),
     pl: Math.max(0.3, num('plL')), pw: Math.max(0.3, num('plW')), watt: num('plWatt'), orient: $('orient').value, nUp: +$('nUp').value || 1,
     gap: Math.max(0, num('gap')), tilt: Math.min(75, Math.max(0, num('tilt'))), setb: Math.max(0, num('setb')), maxN: Math.max(0, Math.round(num('maxN'))),
@@ -1144,10 +1170,38 @@ function P() {
     nbs: nbs.map(n => ({ side: n.side, w: Math.max(1, +n.w || 1), d: Math.max(1, +n.d || 1), h: Math.max(1, +n.h || 1), dist: Math.max(0, +n.dist || 0), off: +n.off || 0 })), nb: nbs.length > 0,
     obs: obs.map(o => { const t = o.type || 'room', w = Math.max(0.2, o.w); if (t === 'stairs' && o.style === 'wall') { const e = wallLadGeom(o, num('bL'), num('bW')); return { type: t, style: 'wall', face: o.face || 'E', ePos: o.ePos, sw: o.sw, eFrom: Math.max(0, o.eFrom || 0), cage: o.cage !== false, weld: !!o.weld, x: e.x, z: e.z, w: e.w, d: e.d, h: Math.max(0.3, o.h), top: false }; }
       if (t === 'stairs' && o.style === 'escape') { const e = escGeom(o, num('bL'), num('bW'), num('bH')); return { type: t, style: 'escape', face: o.face || 'E', ePos: o.ePos, sw: o.sw, x: e.x, z: e.z, w: e.w, d: e.d, h: Math.max(0.3, o.h), top: false }; }
-      return { type: t, style: o.style || 'concrete', face: o.face || (t === 'stairs' ? 'N' : 'S'), x: o.x, z: o.z, w, d: t === 'tank' ? w : Math.max(0.2, o.d), h: Math.max(t === 'shaft' ? 0.02 : 0.1, o.h), top: (t === 'room' || t === 'other') && o.top }; })
+      const rnd = t === 'tank' || t === 'dish' || t === 'mast' || (t === 'chim' && o.style !== 'box');
+      return { type: t, style: o.style || (t === 'sky' ? 'dome' : t === 'chim' ? 'pipe' : 'concrete'), face: o.face || (t === 'stairs' ? 'N' : 'S'), x: o.x, z: o.z, w, d: rnd ? w : Math.max(0.2, o.d), h: Math.max(t === 'shaft' ? 0.02 : 0.1, o.h), top: (t === 'room' || t === 'other') && o.top }; })
   };
 }
-{ const __P = P; P = function () { const p = __P(); p.shape = bShape(p.L, p.W, p.cuts); return p; }; }
+{ const __P = P; P = function () { const p = __P(); if (p.roofShape === 'gable') { p.par = false; p.fromPar = false; p.cuts = []; p.lmode = 'auto'; gableSetup(p); } p.shape = bShape(p.L, p.W, p.cuts); return p; }; }
+// ---------- سقف كوخ (جملون): وجهان مائلان والقمة بارتفاع وموقع يحددهما المستخدم ----------
+function gableSetup(p) {
+  const ax = p.ridgeAx, span = ax === 'x' ? p.W : p.L, rp = Math.min(span - 0.3, Math.max(0.3, p.ridgePos || span / 2)), H = p.H, rh = p.ridgeH;
+  // ax x: القمة على z = W - rp (rp من الحافة الجنوبية)؛ ax z: القمة على x = rp (من الحافة الغربية)
+  const zr = p.W - rp, xr = rp;
+  p.roofY = ax === 'x' ? (x, z) => H + rh * (z >= zr ? (p.W - Math.min(p.W, z)) / (p.W - zr) : Math.max(0, z) / zr)
+                       : (x, z) => H + rh * (x <= xr ? Math.max(0, x) / xr : (p.L - Math.min(p.L, x)) / (p.L - xr));
+  p.gFacesList = ax === 'x'
+    ? [{ k: 'S', n: 'الجنوبي', dev: 0, run: rp, r: { x0: 0, x1: p.L, z0: zr, z1: p.W } }, { k: 'N', n: 'الشمالي', dev: 180, run: zr, r: { x0: 0, x1: p.L, z0: 0, z1: zr } }]
+    : [{ k: 'W', n: 'الغربي', dev: 90, run: xr, r: { x0: 0, x1: xr, z0: 0, z1: p.W } }, { k: 'E', n: 'الشرقي', dev: -90, run: p.L - xr, r: { x0: xr, x1: p.L, z0: 0, z1: p.W } }];
+  p.gFacesList.forEach(f => { f.pitch = Math.atan(rh / Math.max(0.1, f.run)) / D2R; f.az = wrap360(180 + f.dev + p.rot); f.slope = Math.hypot(rh, f.run); });
+}
+function gableLayout(p) {
+  const B = shadeBoxes(p), faces = p.gFacesList.slice().sort((a, b) => Math.abs(wrap180(a.az - 180)) - Math.abs(wrap180(b.az - 180)));
+  const use = p.gFaces === 'both' ? faces : [faces[0]], units = [], areas = [], m = p.setb, rm = 0.3;
+  let g0 = null;
+  use.forEach(f => {
+    const pf = { ...p, multi: false, tilt: f.pitch, hF: 0.1, fromPar: false, par: false, flush: true, avoid: p.avoid };
+    const g = geom(pf, f.dev); if (!g0) g0 = g;
+    const r = f.r, a = { id: 'roof', face: f.k, x0: r.x0 + (r.x0 === 0 ? m : rm), x1: r.x1 - (r.x1 === p.L ? m : rm), z0: r.z0 + (r.z0 === 0 ? m : rm), z1: r.z1 - (r.z1 === p.W ? m : rm), y: p.H,
+      yAt: w => p.roofY(w.x, w.z), excl: p.obs.filter(o => !isWeld(o)), sup: { x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1 } };
+    if (a.x1 - a.x0 < 0.5 || a.z1 - a.z0 < 0.5) return;
+    areas.push(a); fillArea(a, pf, g, g.dep + Math.max(0.02, p.gap), B).forEach(u => { u.face = f; units.push(u); });
+  });
+  let us = units; if (p.maxN > 0) { let c = 0; us = units.filter(u => { if (c >= p.maxN) return false; c += u.n; return true; }); }
+  return { g: g0 || geom({ ...p, multi: false }, 0), pitch: (g0 ? g0.dep : 1) + p.gap, rowGap: p.gap, units: us, areas, B, gable: { faces: use } };
+}
 const cntP = us => us.reduce((t, u) => t + u.n, 0);
 const wrap180 = a => { a = ((a + 180) % 360 + 360) % 360 - 180; return a === -180 ? 180 : a; };
 const wrap360 = a => ((a % 360) + 360) % 360;
@@ -1272,6 +1326,30 @@ function leafGeo() { // سعفة نخلة منحنية
   for (let i = 0; i <= n; i++) { const u = i / n, x = u * L, y = -Math.pow(u, 1.8) * 1.3, w = Math.sin(Math.PI * Math.min(1, u * 1.15)) * 0.42 + 0.03; pos.push(x, y, -w, x, y + 0.05, 0, x, y, w); }
   for (let i = 0; i < n; i++) { const a = i * 3; idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4, a + 1, a + 4, a + 2, a + 2, a + 4, a + 5); }
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+const TXS = cnv(256, 64, (x, w, h) => { const g = x.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, '#9aa7b2'); g.addColorStop(.18, '#dfe6ec'); g.addColorStop(.32, '#b7c2cb'); g.addColorStop(.5, '#c9d2d9'); g.addColorStop(1, '#aeb9c2'); x.fillStyle = g; for (let i = 0; i < 4; i++) { x.save(); x.translate(i * 64, 0); x.fillRect(0, 0, 64, h); x.restore(); } noise(x, w, h, .04, 300); });
+function sandMat(lu, lv) { const t = TXS.clone(); t.needsUpdate = true; t.repeat.set(lu / 1, lv / 4); const m = new THREE.MeshStandardMaterial({ map: t, metalness: .55, roughness: .4, side: THREE.DoubleSide }); bMats.push(m); return m; }
+function drawGable(p) {
+  const ax = p.ridgeAx, ov = 0.35, H = p.H, top = p.roofY, th = 0.12;
+  const roofM = p.roofType === 'sand' ? null : (() => { const m = new THREE.MeshStandardMaterial({ map: rep(TX.roof, 1 / 1.6, 1 / 1.6), roughness: 1, side: THREE.DoubleSide }); bMats.push(m); return m; })();
+  const wallM = (() => { const m = new THREE.MeshStandardMaterial({ map: rep(TX.plaster, 1 / 3, 1 / 3), color: 0xf3ead8, roughness: .9, side: THREE.DoubleSide }); bMats.push(m); return m; })();
+  // ax x: الطول على x، المقطع في z. ax z: العكس. نبني بالمحاور (a على امتداد القمة، c عرضياً)
+  const A0 = -ov, A1 = (ax === 'x' ? p.L : p.W) + ov, span = ax === 'x' ? p.W : p.L, cr = ax === 'x' ? p.W - Math.min(span - 0.3, Math.max(0.3, p.ridgePos)) : Math.min(span - 0.3, Math.max(0.3, p.ridgePos));
+  const P3 = (a, c, y) => ax === 'x' ? [a, y, c] : [c, y, a];
+  const quad = (pts, mat, uv) => { { const [a, b, c] = pts, ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]); if (ny < -1e-9) { pts = pts.slice().reverse(); uv = uv.slice().reverse(); } } const g = new THREE.BufferGeometry(), pos = [], u = []; [[0, 1, 2], [0, 2, 3]].forEach(t => t.forEach(i => { pos.push(...pts[i]); u.push(...uv[i]); }));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; world.add(m); return m; };
+  const rh = p.ridgeH, sl = (c0, c1) => Math.hypot(rh, c1 - c0);
+  [[0, cr], [span, cr]].forEach(([ce, cR]) => {
+    const dir = Math.sign(ce - cR), ceO = ce + dir * ov, yO = H - rh * ov / Math.abs(ce - cR), len = A1 - A0, s = sl(cR, ceO);
+    const mat = roofM || sandMat(1, 1);
+    const uv = roofM ? [[0, 0], [len / 1.6, 0], [len / 1.6, s / 1.6], [0, s / 1.6]] : [[0, 0], [len, 0], [len, s], [0, s]];
+    quad([P3(A0, ceO, yO), P3(A1, ceO, yO), P3(A1, cR, H + rh), P3(A0, cR, H + rh)], mat, uv);
+    quad([P3(A0, ceO, yO - th), P3(A1, ceO, yO - th), P3(A1, ceO, yO), P3(A0, ceO, yO)], wallM, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+  });
+  // الجملونان (المثلثان) على الطرفين
+  [0, ax === 'x' ? p.L : p.W].forEach(a => { const g = new THREE.BufferGeometry(), pts = [P3(a, 0, H), P3(a, span, H), P3(a, cr, H + rh)];
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, span / 3, 0, cr / 3, rh / 3], 2)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, wallM); m.castShadow = m.receiveShadow = true; world.add(m); });
 }
 function buildCity(p) {
   const key = JSON.stringify([showCity, p.L, p.W, p.H, p.nbs]); if (key === cityKey) return; cityKey = key;
@@ -1407,9 +1485,14 @@ function clear(g) { while (g.children.length) { const c = g.children.pop(); c.tr
     x.fillStyle = '#e3e7ea'; x.fillRect(0, 0, w, h); x.strokeStyle = '#b5bcc2'; x.lineWidth = 1.5; for (let y = 6; y < h; y += 6) { x.beginPath(); x.moveTo(4, y); x.lineTo(w - 4, y); x.stroke(); }
   }), roughness: .55 });
   M.acTop = new THREE.MeshStandardMaterial({ color: 0xe7eaed, roughness: .5 });
+  M.glass = new THREE.MeshStandardMaterial({ color: 0xa9d4ee, metalness: .2, roughness: .08, transparent: true, opacity: .55, side: THREE.DoubleSide });
+  M.tubeG = new THREE.MeshStandardMaterial({ color: 0x24303c, metalness: .4, roughness: .25 });
+  M.dish = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: .6, side: THREE.DoubleSide });
+  M.lamp = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
+  M.fanG = new THREE.MeshStandardMaterial({ color: 0x3b4046, roughness: .7 });
 }
 function drawObs(o, p) {
-  const y0 = p.H, cx = o.x + o.w / 2, cz = o.z + o.d / 2, t = o.type || 'room';
+  const cx = o.x + o.w / 2, cz = o.z + o.d / 2, t = o.type || 'room', y0 = p.roofY ? p.roofY(cx, cz) : p.H;
   const put = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; world.add(m); return m; };
   const B3 = (x0, x1, y0_, y1, z0, z1, mat) => put(new THREE.BoxGeometry(x1 - x0, y1 - y0_, z1 - z0), mat, (x0 + x1) / 2, (y0_ + y1) / 2, (z0 + z1) / 2);
   if (t === 'room' || t === 'other') {
@@ -1506,6 +1589,45 @@ function drawObs(o, p) {
     }
     const n = Math.max(2, Math.round(o.w / .25)); // شبكة حماية
     for (let k = 1; k < n; k++) { const x = o.x + o.w * k / n; B3(x - .012, x + .012, y0 + h, y0 + h + .025, o.z, o.z + o.d, M.steel); }
+  } else if (t === 'sky') {
+    const fr = .08, hc = Math.max(.15, o.h * (o.style === 'flat' ? 1 : .45));
+    B3(o.x, o.x + o.w, y0, y0 + hc, o.z, o.z + fr, M.par); B3(o.x, o.x + o.w, y0, y0 + hc, o.z + o.d - fr, o.z + o.d, M.par);
+    B3(o.x, o.x + fr, y0, y0 + hc, o.z, o.z + o.d, M.par); B3(o.x + o.w - fr, o.x + o.w, y0, y0 + hc, o.z, o.z + o.d, M.par);
+    if (o.style === 'dome') { const g = new THREE.SphereGeometry(.5, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2); const m = put(g, M.glass, cx, y0 + hc, cz); m.scale.set(o.w - 2 * fr, Math.max(.1, o.h - hc) * 2, o.d - 2 * fr); }
+    else if (o.style === 'pyr') { const g = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1); g.rotateY(Math.PI / 4); const m = put(g, M.glass, cx, y0 + hc + Math.max(.1, o.h - hc) / 2, cz); m.scale.set(o.w - 2 * fr, Math.max(.1, o.h - hc), o.d - 2 * fr);
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => { const A = new THREE.Vector3(cx + a * (o.w / 2 - fr), y0 + hc, cz + b * (o.d / 2 - fr)), Bv = new THREE.Vector3(cx, y0 + o.h, cz), d = Bv.clone().sub(A), bm = new THREE.Mesh(new THREE.BoxGeometry(.04, d.length(), .04), M.steel); bm.position.copy(A).add(Bv).multiplyScalar(.5); bm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); world.add(bm); }); }
+    else { const m = put(new THREE.BoxGeometry(o.w - 2 * fr, .03, o.d - 2 * fr), M.glass, cx, y0 + hc - .02, cz);
+      const n = Math.max(1, Math.round(o.w / .6)); for (let k = 1; k < n; k++) B3(o.x + o.w * k / n - .02, o.x + o.w * k / n + .02, y0 + hc - .04, y0 + hc, o.z, o.z + o.d, M.steel); }
+  } else if (t === 'chim') {
+    if (o.style === 'box') { box({ x0: o.x, x1: o.x + o.w, y0, y1: y0 + o.h, z0: o.z, z1: o.z + o.d }, M.obs); B3(o.x - .05, o.x + o.w + .05, y0 + o.h, y0 + o.h + .08, o.z - .05, o.z + o.d + .05, M.par); }
+    else { const r = o.w / 2; put(new THREE.CylinderGeometry(r, r, o.h, 18), M.steel, cx, y0 + o.h / 2, cz); put(new THREE.ConeGeometry(r * 1.8, r * 1.1, 18), M.steel, cx, y0 + o.h + r * .9, cz);
+      [0, 1, 2].forEach(k => { const a = k * 2.1; B3(cx + Math.cos(a) * r * .9 - .01, cx + Math.cos(a) * r * .9 + .01, y0 + o.h, y0 + o.h + r * .5, cz + Math.sin(a) * r * .9 - .01, cz + Math.sin(a) * r * .9 + .01, M.steel); }); }
+  } else if (t === 'swh') {
+    // سخان شمسي: لوح أنابيب مائل نحو الجنوب وخزان أفقي في الأعلى
+    const tr = Math.min(.3, o.h * .22), tz = o.z + tr + .02, ang = Math.atan2(o.h - 2 * tr - .1, o.d - 2 * tr), len = Math.hypot(o.h - 2 * tr - .1, o.d - 2 * tr);
+    const tk = put(new THREE.CylinderGeometry(tr, tr, o.w, 20), M.tank, cx, y0 + o.h - tr, tz); tk.rotation.z = Math.PI / 2;
+    const col = new THREE.Group(); col.position.set(cx, y0 + .1, o.z + o.d); col.rotation.x = ang; world.add(col);
+    const tub = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, len, 8), M.tubeG), n = Math.max(6, Math.floor(o.w / .075)), inst = new THREE.InstancedMesh(tub.geometry, M.tubeG, n), mm = new THREE.Matrix4();
+    for (let k = 0; k < n; k++) { mm.makeRotationX(Math.PI / 2); mm.setPosition(-o.w / 2 + (k + .5) * o.w / n, .03, -len / 2); inst.setMatrixAt(k, mm); }
+    inst.castShadow = true; col.add(inst);
+    const fb = new THREE.Mesh(new THREE.BoxGeometry(o.w, .02, len), M.steel); fb.position.set(0, -.01, -len / 2); fb.castShadow = true; col.add(fb);
+    B3(o.x + .05, o.x + .1, y0, y0 + o.h - tr, tz - .03, tz + .03, M.steel); B3(o.x + o.w - .1, o.x + o.w - .05, y0, y0 + o.h - tr, tz - .03, tz + .03, M.steel);
+    B3(o.x + .05, o.x + .1, y0, y0 + .05, o.z, o.z + o.d, M.steel); B3(o.x + o.w - .1, o.x + o.w - .05, y0, y0 + .05, o.z, o.z + o.d, M.steel);
+  } else if (t === 'dish') {
+    const r = o.w / 2, hp = Math.max(.3, o.h - r);
+    put(new THREE.CylinderGeometry(.03, .03, hp, 8), M.steel, cx, y0 + hp / 2, cz); B3(cx - .25, cx + .25, y0, y0 + .04, cz - .25, cz + .25, M.steel);
+    const g = new THREE.SphereGeometry(r * 1.6, 28, 8, 0, Math.PI * 2, 0, .67), dm = new THREE.Mesh(g, M.dish); dm.position.set(cx, y0 + hp, cz); dm.rotation.x = -Math.PI / 2 - .7; dm.translateY(-r * 1.6 * .82); dm.castShadow = true; world.add(dm);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, r * 1.3, 6), M.steel); arm.position.set(cx, y0 + hp + r * .35, cz + r * .45); arm.rotation.x = .95; world.add(arm);
+  } else if (t === 'mast') {
+    const b = o.w / 2, n = 3, top = y0 + o.h;
+    for (let k = 0; k < n; k++) { const a = k * 2 * Math.PI / n, x = cx + Math.cos(a) * b, z = cz + Math.sin(a) * b; const A = new THREE.Vector3(x, y0, z), Bv = new THREE.Vector3(cx + Math.cos(a) * b * .35, top, cz + Math.sin(a) * b * .35), d = Bv.clone().sub(A), m = new THREE.Mesh(new THREE.CylinderGeometry(.02, .025, d.length(), 6), M.steel); m.position.copy(A).add(Bv).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.castShadow = true; world.add(m); }
+    for (let y = .5; y < o.h; y += .5) { const rr = b * (1 - .65 * y / o.h); const ring = new THREE.Mesh(new THREE.TorusGeometry(rr, .01, 4, 3), M.steel); ring.rotation.x = Math.PI / 2; ring.position.set(cx, y0 + y, cz); world.add(ring); }
+    [[.6, 0], [.8, Math.PI / 2]].forEach(([f, a]) => { const ant = put(new THREE.BoxGeometry(.12, .5, .05), M.acTop, cx + Math.cos(a) * b * .4, y0 + o.h * f, cz + Math.sin(a) * b * .4); ant.rotation.y = -a; });
+    put(new THREE.SphereGeometry(.05, 8, 6), M.lamp, cx, top + .05, cz);
+  } else if (t === 'hvac') {
+    const mats = [M.acSide, M.acSide, M.acTop, M.acTop, M.acSide, M.acSide], b = new THREE.Mesh(new THREE.BoxGeometry(o.w, o.h - .1, o.d), mats); b.position.set(cx, y0 + .1 + (o.h - .1) / 2, cz); b.castShadow = b.receiveShadow = true; world.add(b);
+    B3(o.x, o.x + o.w, y0, y0 + .1, o.z + .1, o.z + .2, M.steel); B3(o.x, o.x + o.w, y0, y0 + .1, o.z + o.d - .2, o.z + o.d - .1, M.steel);
+    const nf = Math.max(1, Math.floor(o.w / .9)); for (let k = 0; k < nf; k++) { const fx = o.x + o.w * (k + .5) / nf, r = Math.min(.38, o.d * .35); const fan = put(new THREE.CylinderGeometry(r, r, .03, 24), M.fanG, fx, y0 + o.h + .01, cz); }
   } else if (t === 'ac') {
     const rail = .08;
     B3(o.x + .05, o.x + o.w - .05, y0, y0 + rail, o.z + o.d * .15, o.z + o.d * .15 + .05, M.steel);
@@ -1521,7 +1643,9 @@ function build() {
   cur = P(); const p = cur; p.shape = bShape(p.L, p.W, p.cuts); p.dev = localDev(p);
   pivot.position.set(p.L / 2, 0, p.W / 2); pivot.rotation.y = -p.rot * D2R; inner.position.set(-p.L / 2, 0, -p.W / 2);
   let L0;
-  if (p.lmode === 'manual') {
+  if (p.roofShape === 'gable') {
+    LR = gableLayout(p); L0 = LR; const f0 = LR.gable.faces[0]; p.dev = f0.dev; p.tilt = f0.pitch;
+  } else if (p.lmode === 'manual') {
     const cand = p.mRows === 'width' ? [-90, 90] : [0, 180];
     cand.sort((x, y) => Math.abs(wrap180(x + p.rot)) - Math.abs(wrap180(y + p.rot)));
     p.dev = p.mFrom === 'opp' ? cand[1] : cand[0]; p.multi = true;
@@ -1536,14 +1660,15 @@ function build() {
   bMats.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); bMats = [];
   // المبنى
   if (p.shape) {
-    const top = new THREE.MeshStandardMaterial({ map: rep(TX.roof, 1 / 1.6, 1 / 1.6), roughness: 1 }), side = new THREE.MeshStandardMaterial({ map: rep(TX.facade, 1 / 3.5, 1 / 3), color: 0xffffff, roughness: .9 }); bMats.push(top, side);
+    const top = p.roofType === 'sand' ? sandMat(1, 0.25) : new THREE.MeshStandardMaterial({ map: rep(TX.roof, 1 / 1.6, 1 / 1.6), roughness: 1 }), side = new THREE.MeshStandardMaterial({ map: rep(TX.facade, 1 / 3.5, 1 / 3), color: 0xffffff, roughness: .9 }); bMats.push(top, side);
     p.shape.forEach(pg => {
       const sh = new THREE.Shape(pg[0].map(q => new THREE.Vector2(q[0], -q[1])));
       pg.slice(1).forEach(hh => sh.holes.push(new THREE.Path(hh.map(q => new THREE.Vector2(q[0], -q[1])))));
       const geo = new THREE.ExtrudeGeometry(sh, { depth: p.H, bevelEnabled: false }); geo.rotateX(-Math.PI / 2);
       const m = new THREE.Mesh(geo, [top, side]); m.castShadow = m.receiveShadow = true; m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), M.edge)); world.add(m);
     });
-  } else box({ x0: 0, x1: p.L, y0: 0, y1: p.H, z0: 0, z1: p.W }, facadeMats(p.L, p.W, p.H, 0xffffff));
+  } else { const fm = facadeMats(p.L, p.W, p.H, 0xffffff); if (p.roofType === 'sand') { const t = sandMat(p.L, p.W); fm[2] = fm[3] = t; } box({ x0: 0, x1: p.L, y0: 0, y1: p.H, z0: 0, z1: p.W }, fm); }
+  if (p.roofShape === 'gable') drawGable(p);
   const topY = p.H + (p.par ? p.pH : 0) + 0.6;
   const dl = (txt, x, z) => { const s = label(txt, '#14212b'), k = Math.max(p.L, p.W) * 0.16; s.scale.set(k * 1.6, k * 0.4, 1); s.position.set(x, topY, z); world.add(s); };
   dl('الطول ' + fmt(p.L, 2) + ' م', p.L / 2, p.W + 0.8); dl('العرض ' + fmt(p.W, 2) + ' م', p.L + 0.8, p.W / 2);
@@ -1623,7 +1748,7 @@ function build() {
   compass.E.position.set(C.x + cr, 0.6, C.z); compass.W.position.set(C.x - cr, 0.6, C.z);
   Object.values(compass).forEach(s => s.scale.set(ls, ls / 2, 1));
   sunMesh.scale.setScalar(R * 0.035);
-  updPath(); updSun(); stats(p, L0); drawDims();
+  updPath(); updSun(); stats(p, L0); drawDims(); if (p.gFacesList) $('gableInfo').textContent = 'ميل السقف: ' + p.gFacesList.map(f => 'الجانب ' + f.n + ' ' + fmt(f.pitch, 1) + '° وطول ميله ' + fmt(f.slope, 2) + ' م').join('، ') + '. الألواح تُثبَّت على الميل مباشرة (بدون حمالات مرتفعة).';
 }
 function cam(k) {
   const v = { p: [R * 0.85, R * 0.75, R * 1.25], t: [0, R * 2.3, 0.01], s: [0, R * 0.35, R * 2] }[k];
@@ -1800,6 +1925,9 @@ function syncLabels() {
   const v = +$('dev').value; $('devOut').textContent = (v > 0 ? '+' : '') + v + '°';
   const r = +$('rot').value; $('rotOut').textContent = (r > 0 ? '+' : '') + r + '°';
   const m = $('pmode').value; $('southBox').hidden = m !== 'south'; $('manBox').hidden = m !== 'manual';
+  const gab = $('roofShape').value === 'gable'; $('gableBox').hidden = !gab;
+  $('ridgePosL').firstChild.textContent = $('ridgeAx').value === 'x' ? 'بُعد القمة عن الحافة الجنوبية (م)' : 'بُعد القمة عن الحافة الغربية (م)';
+  if (gab && cur && cur.gFacesList) $('gableInfo').textContent = 'ميل السقف: ' + cur.gFacesList.map(f => 'الجانب ' + f.n + ' ' + fmt(f.pitch, 1) + '° وطول ميله ' + fmt(f.slope, 2) + ' م').join('، ') + '. الألواح تُثبَّت على الميل مباشرة (بدون حمالات مرتفعة).';
   const man = $('lmode').value === 'manual';
   $('manBox2').style.display = man ? '' : 'none'; if (typeof grpTotal === 'function') grpTotal(); $('multiRow').style.display = man ? 'none' : '';
   const mu = man || chk('multi'); $('multiBox').style.display = ''; $('nUp').disabled = mu;
@@ -1991,7 +2119,7 @@ cv.addEventListener('pointerup', e => {
 });
 // خطوط المسافات التلقائية على السطح (بإحداثيات المبنى)
 function drawDims() {
-  clear(dimG); if (!showDims || !LR) return;
+  clear(dimG); if (!showDims || !LR || (cur && cur.roofShape === 'gable')) return;
   const p = cur, g = LR.g, us = LR.units.filter(u => u.a.id === 'roof'); if (!us.length) return;
   const a = us[0].a, pt = p.par ? p.pT : 0, wall = { x0: pt, x1: p.L - pt, z0: pt, z1: p.W - pt };
   const y = p.H + 0.08, k = Math.max(0.6, R * 0.045);
