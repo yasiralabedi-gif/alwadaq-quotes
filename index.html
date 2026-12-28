@@ -588,7 +588,7 @@ const DEFAULT_NOTES=[
 const TYPES=[{id:'lv',name:'منظومة ذات جهد واطئ (LOW VOLTAGE)'},{id:'lvnp',name:'منظومة ذات جهد واطئ بدون الواح (LOW VOLTAGE)'},{id:'hv',name:'منظومة ذات جهد عالي (HIGH VOLTAGE)'},{id:'agri',name:'زراعي'},{id:'cctv',name:'كاميرات مراقبة (CCTV)'}];
 const typeName=id=>{const t=TYPES.find(x=>x.id===id);return t?t.name+'\u200E':''};
 const DEFAULT_SETTINGS={companyName:'شركة إشراق الودق',companySub:'لتكنولوجيا المعلومات و التجارة العامة',latinName:'ALWADAQ',logo:null,watermark:true,
- contacts:[{name:'سيد علي',phone:'07801463661'},{name:'مهندس سلام',phone:'07813073602'}],
+ contacts:[{name:'سيد علي',phone:'07801463661'},{name:'مهندس سلام',phone:'07813073602'},{name:'ياسر العابدي',phone:'07834794232'}],
  address:'شركة إشراق الودق لتكنلوجيا المعلومات و التجارة العامة\nالنجف الأشرف - ملحق شارع الروان - حي الزهراء - خلف مجمع جوهرة العرب\nالنجف الاشرف - حي العدالة - شارع محطة وقود العدالة - مقابل جامعة الكوفة',
  defaultNotes:DEFAULT_NOTES,startNumber:1128,stamp:'builtin',stampPos:'right',templates:{},ver:4};
 const SAMPLE={id:'sample1128',number:'1128',date:'2026-11-18',recipient:'',total:'6450000',showStamp:true,archived:true,sysType:'lv',notes:DEFAULT_NOTES.map(n=>({...n})),items:[
@@ -664,7 +664,8 @@ function sheetParts(q){
   const notes=(q.notes||[]).filter(n=>n.text&&n.text.trim());
   let k=0;const noteNo=notes.map(n=>n.hl?'!':String(++k));
   const note=i=>'<div class="sh-note'+(notes[i].hl?' hl':'')+'"><span class="no">'+noteNo[i]+'</span><div>'+esc(notes[i].text)+'</div></div>';
-  const cts=(s.contacts||[]).filter(c=>c.name||c.phone).map(c=>'<div class="sh-ct"><span class="ph">'+PHONE+'</span><b>'+esc(c.name)+'</b><span>'+esc(toLatin(c.phone))+'</span></div>').join('');
+  const cl=(s.contacts||[]).slice();if(!cl.some(c=>String(toLatin(c.phone||'')).replace(/\D/g,'')==='07834794232'))cl.push({name:'ياسر العابدي',phone:'07834794232'});
+  const cts=cl.filter(c=>c.name||c.phone).map(c=>'<div class="sh-ct"><span class="ph">'+PHONE+'</span><b>'+esc(c.name)+'</b><span>'+esc(toLatin(c.phone))+'</span></div>').join('');
   const addr=String(s.address||'').split('\n').map(esc).join('<br>');
   return {items,notes,
    head:'<div class="sh-head"><div class="sh-co"><div class="n">'+esc(s.companyName)+'</div><div class="s">'+esc(s.companySub)+'</div></div>'+
