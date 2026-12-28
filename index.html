@@ -120,6 +120,7 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
   body>*:not(#printArea){display:none!important}
   #printArea{position:static!important;left:auto!important;width:210mm!important;height:297mm!important;overflow:hidden!important;display:block!important}
   #printArea .sheet{zoom:.9;box-shadow:none}
+  .inst-dlg{display:none!important}
   html.multi,html.multi body{overflow:visible!important}
   #printArea.multi{height:auto!important;overflow:visible!important}
   #printArea.multi .sheet{break-after:page;page-break-after:always}#printArea.multi .sheet:last-child{break-after:auto;page-break-after:auto}
@@ -293,6 +294,13 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
 .sh-ct span{font-size:16px;direction:ltr;font-variant-numeric:tabular-nums}
 .sh-addr{display:flex;gap:10px;margin-top:12px;font-size:14px;line-height:1.65;opacity:.95}
 .sh-addr svg{flex:none;width:20px;height:20px;margin-top:2px}
+.inst-dlg{position:fixed;inset:0;z-index:60;background:rgba(10,20,35,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px}
+.inst-dlg[hidden]{display:none}.inst-in{background:var(--surface);color:inherit;border-radius:16px;max-width:980px;width:100%;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.inst-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:18px}.inst-ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin-bottom:8px}
+.inst-cnt{display:flex;align-items:center;gap:6px}.inst-cnt b{min-width:28px;text-align:center;font-size:18px}.inst-cnt .btn{min-width:40px;padding:6px 10px}
+.inst-pic{background:#fff;border-radius:10px;overflow:hidden;margin:8px 0;border:1px solid rgba(127,140,160,.3)}
+.inst-t{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.inst-t td,.inst-t th{border:1px solid #c9d2dc;padding:5px 8px;text-align:right}.inst-t th{background:#e3edf9;color:#14212b}
+.sheet .inst-pic{border:0;margin:6px auto;max-width:640px}.sheet .inst-pic svg{max-height:600px}.sheet .inst-t{font-size:13px;color:#14212b}.inst-n{font-size:12px;color:#555;margin:8px 0 0}
 </style>
 
 <header class="bar"><div class="bar-in">
@@ -354,6 +362,12 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
       <p class="hint" id="dzState"></p>
       <button class="btn primary" id="dzOpen" hidden>فتح تصميم الألواح لهذا العرض</button>
     </div>
+  </section>
+  <section class="card" id="instBox">
+    <h2>مخطط تنصيب الأجهزة <small>الإنفرترات والبطاريات على الجدار</small></h2>
+    <label class="chk"><input type="checkbox" id="eInst"> إضافة مخطط التنصيب إلى العرض (صفحة بعد عرض السعر)</label>
+    <p class="hint" id="instHint"></p>
+    <button class="btn primary" id="instOpenB">فتح مخطط التنصيب</button>
   </section>
   <section class="card" id="calcBox" hidden>
     <h2>حساب المواد تلقائياً <small>من قاعدة المواد والأسعار</small></h2>
@@ -541,6 +555,23 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
   <button class="btn" id="prtBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>طباعة</button>
   <button class="btn primary" id="expPng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>صورة</button>
   <button class="btn primary" id="expPdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>PDF</button>
+</div></div>
+<div id="instDlg" class="inst-dlg" hidden role="dialog" aria-label="مخطط تنصيب الأجهزة"><div class="inst-in">
+  <div class="inst-hd"><b>مخطط تنصيب الأجهزة</b><button class="btn" id="instClose">إغلاق</button></div>
+  <div class="inst-ctl">
+    <div class="inst-cnt"><span>الإنفرترات</span><button class="btn" data-in="inv" data-d="-1">−</button><b id="inInv">1</b><button class="btn" data-in="inv" data-d="1">+</button></div>
+    <div class="inst-cnt"><span>البطاريات</span><button class="btn" data-in="bat" data-d="-1">−</button><b id="inBat">0</b><button class="btn" data-in="bat" data-d="1">+</button></div>
+    <div class="field"><label for="inBt">طريقة تركيب البطاريات</label><select class="inp" id="inBt"><option value="floor">وحدات أرضية (بجانب بعض)</option><option value="rack">خزانة رف (وحدات فوق بعض)</option><option value="wall">معلّقة على الجدار</option></select></div>
+    <button class="btn ghost" id="inReset">إرجاع الأعداد حسب العرض</button>
+  </div>
+  <details class="inst-dim"><summary>أبعاد الأجهزة (م)</summary><div class="grid3">
+    <div class="field"><label>عرض الإنفرتر</label><input class="inp ltr" id="in_iw" inputmode="decimal"></div><div class="field"><label>ارتفاع الإنفرتر</label><input class="inp ltr" id="in_ih" inputmode="decimal"></div><div class="field"><label>عمق الإنفرتر</label><input class="inp ltr" id="in_id" inputmode="decimal"></div>
+    <div class="field"><label>عرض البطارية</label><input class="inp ltr" id="in_bw" inputmode="decimal"></div><div class="field"><label>ارتفاع البطارية</label><input class="inp ltr" id="in_bh" inputmode="decimal"></div><div class="field"><label>عمق البطارية</label><input class="inp ltr" id="in_bd" inputmode="decimal"></div>
+    <div class="field" id="in_rkL"><label>وحدات في كل خزانة</label><input class="inp ltr" id="in_rk" inputmode="numeric"></div><div class="field"><label>مساحة عمل أمام الأجهزة</label><input class="inp ltr" id="in_front" inputmode="decimal"></div></div></details>
+  <div id="instPic" class="inst-pic"></div>
+  <div id="instInfo"></div>
+  <label class="chk"><input type="checkbox" id="inOn"> إضافة هذا المخطط إلى العرض عند الحفظ والطباعة</label>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn primary" id="inPng">حفظ المخطط صورة</button></div>
 </div></div>
 <div class="toast" id="toast" hidden></div>
 <div class="modal" id="typeModal" hidden><div class="modal-box" role="dialog" aria-label="نوع المنظومة">
@@ -741,7 +772,7 @@ async function exportContract(q,btn){flush&&flush();
   const label=btn.innerHTML;btn.disabled=true;btn.textContent='جارٍ التجهيز…';
   try{const box=$('#offSheet');const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
     const dz=withDz(q)?await designPages(q):[];let i=0;
-    const seq=[onePageHtml,...(withCt()?[termsHtml]:[]),...dz];
+    const seq=[onePageHtml,...(withIn(q)?[instHtml]:[]),...(withCt()?[termsHtml]:[]),...dz];
     for(const mk of seq){if(i++)pdf.addPage();
       if(typeof mk==='string'){pdf.addImage(mk,'JPEG',0,0,210,297,undefined,'FAST');continue}
       box.innerHTML=mk(q);const node=box.firstChild;
@@ -841,7 +872,7 @@ function fillEditor(){setTimeout(dzUI,0);
   $('#arcNote').textContent=cur.archived?'✓ مؤرشف بالتسلسل '+toLatin(cur.number):'مسودة: يأخذ التسلسل عند «أرشفة وحفظ PDF» من شاشة المعاينة';
   $('#numHint').textContent=numberUsed(cur.number,cur.id)?'هذا الرقم مستخدم في عرض آخر':'';$('#eTo').value=cur.recipient||'';$('#eTitle').value=cur.title||'';$('#eNum').value=toLatin(cur.number);$('#eDate').value=cur.date||'';$('#eTotal').value=fmtTotal(cur.total);
   $('#eStamp').checked=!!cur.showStamp;$('#eManual').checked=!!cur.manualTotal;syncTotal();$('#stampHint').textContent=settings.stamp?'':'لم تُرفع صورة ختم بعد. ارفعها من الإعدادات، أو اترك المربع فارغاً للختم باليد.';
-  $('#delConfirm').hidden=true;$('#savedLbl').textContent='';renderItems();renderNotes();calcUI();initUI();
+  $('#delConfirm').hidden=true;$('#savedLbl').textContent='';renderItems();renderNotes();calcUI();initUI();instUI();
 }
 function renderItems(){
   const box=$('#items');box.innerHTML='';
@@ -924,7 +955,7 @@ async function pvDz(){const t=++pvTok;if(!withDz(cur))return;const box=$('#pvSca
 const withCt=()=>settings.withContract!==false;
 const dzMode=()=>settings.designMode==='tech'?'tech':'client';
 const withDz=q=>!!(window.HAS_DESIGN&&(q||cur)&&(q||cur).hasDesign&&(q||cur).design&&settings.designMode!=='');
-function pvHtml(q){setMode();return onePageHtml(q)+(withCt()?termsHtml(q):'')}
+function pvHtml(q){setMode();return onePageHtml(q)+(withIn(q)?instHtml(q):'')+(withCt()?termsHtml(q):'')}
 function setMode(){$('#pmSum').textContent='المعاينة والحفظ والطباعة: العرض'+(withCt()?' + العقد':'')+(withDz()?(dzMode()==='tech'?' + التصميم الفني':' + تصميم الزبون'):'');$('#pmDz').hidden=!(window.HAS_DESIGN&&cur&&cur.hasDesign&&cur.design);$('#pmDz').querySelectorAll('button').forEach(b=>{const on=settings.designMode===''?b.dataset.dz==='':b.dataset.dz===dzMode();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('#pmQ').classList.toggle('on',!withCt());$('#pmC').classList.toggle('on',withCt());$('#pmQ').setAttribute('aria-pressed',!withCt());$('#pmC').setAttribute('aria-pressed',withCt())}
 const pickMode=(v,dzm)=>{if(dzm!==undefined)settings.designMode=dzm;settings.withContract=v;persistSettings();setMode();if(cur){$('#pvScale').innerHTML=pvHtml(cur);setTimeout(pvDz,0);refit();$('#pvScale').querySelectorAll('img').forEach(i=>i.addEventListener('load',refit))}};
 $('#toPreview').onclick=()=>{flush();$('#pvScale').innerHTML=pvHtml(cur);setTimeout(pvDz,0);show('preview');$('#arcBtn').hidden=!!cur.archived;$('#doneBtn').hidden=!cur.archived;$('#doneBtn').textContent=cur.installId&&installs[cur.installId]?'✓ منفّذ: تعديل':'تم التنفيذ';refit();
@@ -981,12 +1012,12 @@ async function exportQuote(q,kind,btn,mk,base,plainBase){mk=mk||onePageHtml;
   }catch(e){toast('تعذّر إنشاء الملف. حاول مرة أخرى.')}
   finally{btn.disabled=false;btn.innerHTML=label}
 }
-async function doExport(kind,btn){flush();if(kind==='pdf'&&(withCt()||withDz(cur)))return exportContract(cur,btn);return exportQuote(cur,kind,btn)}
+async function doExport(kind,btn){flush();if(kind==='pdf'&&(withCt()||withDz(cur)||withIn(cur)))return exportContract(cur,btn);return exportQuote(cur,kind,btn)}
 $('#pmDz').querySelectorAll('button').forEach(b=>b.onclick=()=>pickMode(withCt(),b.dataset.dz));
 $('#pmQ').onclick=()=>pickMode(false);$('#pmC').onclick=()=>pickMode(true);
 async function printContract(q){flush();const a=$('#printArea');a.classList.add('multi');document.documentElement.classList.add('multi');
   const dz=withDz(q)?await designPages(q):[];
-  a.innerHTML=onePageHtml(q)+(withCt()?termsHtml(q):'')+dzSheets(dz);
+  a.innerHTML=onePageHtml(q)+(withIn(q)?instHtml(q):'')+(withCt()?termsHtml(q):'')+dzSheets(dz);
   await Promise.all([...a.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):0));
   if(document.fonts&&document.fonts.ready)await document.fonts.ready;[...a.children].filter(n=>!n.classList.contains('dzp')).forEach(fitOne);
   const done=()=>{a.classList.remove('multi');document.documentElement.classList.remove('multi')};
@@ -1001,7 +1032,7 @@ async function printQuote(q,mk){flush();const node=fillPrint(q,mk);
 let printing=false;
 window.addEventListener('beforeprint',()=>{if(!printing&&cur)fillPrint(cur)});
 window.addEventListener('afterprint',()=>{printing=false});
-$('#prtBtn').onclick=()=>(withCt()||withDz(cur))?printContract(cur):printQuote(cur);
+$('#prtBtn').onclick=()=>(withCt()||withDz(cur)||withIn(cur))?printContract(cur):printQuote(cur);
 $('#expPng').onclick=e=>doExport('png',e.currentTarget);
 $('#expPdf').onclick=e=>doExport('pdf',e.currentTarget);
 
@@ -1224,6 +1255,95 @@ function renderUsers(){$('#nuForm').hidden=!cloudOn();$('#usrAdd').textContent=c
     box.appendChild(r)})}
 $('#usrAdd').onclick=()=>{if(cloudOn())return cloudAddUser();const first=!settings.users.length;settings.users.push({id:uid(),name:'',username:'',hash:'',role:first?'admin':'user',perms:{cash:true,init:false,editPrice:false,viewAll:false}});persistSettings();renderUsers();
   if(first)toast('هذا حساب المدير. اكتب اسم الدخول والرمز.')};
+
+/* ---- مخطط تنصيب الأجهزة (بدون علامات تجارية) ---- */
+const INST_BT={floor:'وحدات أرضية (بجانب بعض)',rack:'خزانة رف (وحدات فوق بعض)',wall:'معلّقة على الجدار'};
+const INST_DEF={iw:.45,ih:.62,id:.18,bw:.48,bh:.80,bd:.22,rk:6,front:.8};
+function instCounts(q){let inv=0,bat=0;for(const it of q.items||[]){const t=((it.desc||'')+' '+(it.type||'')).toLowerCase();const n=Math.max(0,parseInt(toLatin(String(it.qty||'')).replace(/[^0-9]/g,''))||0)||1;
+  if(/إنفرتر|انفرتر|انفيرتر|إنفيرتر|inverter|عاكس/.test(t))inv+=n;else if(/بطاري|battery|batteries/.test(t))bat+=n}return {inv,bat}}
+function instState(q){const c=instCounts(q);const s=q.inst||{};return {on:!!s.on,inv:s.inv!=null?s.inv:Math.max(1,c.inv),bat:s.bat!=null?s.bat:c.bat,bt:s.bt||'floor',...INST_DEF,...(s.dim||{})}}
+function instGeom(S){
+  const m=.3,gi=.3,inv=Math.max(0,S.inv|0),bat=Math.max(0,S.bat|0);
+  const Wi=inv?inv*S.iw+(inv-1)*gi:0;let Wb=0,Hb=0,Db=0,cols=0;const bs=[];
+  if(bat){if(S.bt==='rack'){const mh=.15,cw=.6,per=Math.max(1,S.rk|0);cols=Math.ceil(bat/per);const rows=Math.min(per,bat);Hb=.2+rows*mh+.08;Wb=cols*cw+(cols-1)*.1;Db=.5;
+      for(let c=0;c<cols;c++){const k=Math.min(per,bat-c*per);bs.push({x:c*(cw+.1),w:cw,h:Hb,k,mh})}}
+    else if(S.bt==='wall'){const bh=Math.min(S.bh,.7),gap=.1;Wb=bat*S.bw+(bat-1)*gap;Hb=bh+.35;Db=Math.min(S.bd,.18);for(let i=0;i<bat;i++)bs.push({x:i*(S.bw+gap),w:S.bw,h:bh,y:.35})}
+    else{const gap=.08;Wb=bat*S.bw+(bat-1)*gap;Hb=S.bh;Db=S.bd;for(let i=0;i<bat;i++)bs.push({x:i*(S.bw+gap),w:S.bw,h:S.bh,y:0})}}
+  const yTr=Math.max(Hb+.25,.5),yBox=yTr+.1+.12,boxH=.32,yInv=Math.max(yBox+boxH+.18,1.1),top=inv?yInv+S.ih:yBox+boxH;
+  const W=Math.max(Wi,Wb,.8)+2*m,H=top+.3,D=Math.max(S.id,Db,.15);
+  return {m,gi,inv,bat,Wi,Wb,Hb,Db,bs,yTr,yBox,boxH,yInv,W,H,D,cols}}
+function instSvg(S,opt){opt=opt||{};const G=instGeom(S),k=opt.scale||300,pad=.55,VW=G.W+pad*2+.35,VH=G.H+pad+.3,X=x=>(x+pad)*k,Y=y=>(VH-.22-y)*k,f=n=>(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:2});
+  const ox=.06,oy=.05; // عمق مائل بسيط
+  let h='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(VW*k)+' '+(VH*k)+'" width="100%" style="display:block;font-family:Cairo,sans-serif" direction="rtl">'+
+  '<defs><linearGradient id="iw" x1="0" x2="1"><stop offset="0" stop-color="#fbfbfa"/><stop offset="1" stop-color="#e9ebec"/></linearGradient><linearGradient id="wl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6efe4"/><stop offset="1" stop-color="#efe4d3"/></linearGradient>'+
+  '<pattern id="fl" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#d9d3c7"/><circle cx="8" cy="9" r="2" fill="#b9b0a1"/><circle cx="27" cy="22" r="1.6" fill="#a99f8f"/><circle cx="16" cy="33" r="1.3" fill="#c4bba9"/></pattern></defs>'+
+  '<rect x="0" y="0" width="'+VW*k+'" height="'+Y(0)+'" fill="url(#wl)"/><rect x="0" y="'+Y(0)+'" width="'+VW*k+'" height="'+(VH*k-Y(0))+'" fill="url(#fl)"/><rect x="0" y="'+(Y(.1))+'" width="'+VW*k+'" height="'+(.1*k)+'" fill="#3a3a3a"/>';
+  // مساحة التنصيب المطلوبة
+  h+='<rect x="'+X(0)+'" y="'+Y(G.H)+'" width="'+G.W*k+'" height="'+G.H*k+'" fill="rgba(31,94,168,.05)" stroke="#1f5ea8" stroke-width="2" stroke-dasharray="10 7"/>';
+  const box3=(x,y,w,hh,fill,stroke)=>'<path d="M'+X(x+w)+' '+Y(y+hh)+' l'+ox*k+' '+(-oy*k)+' v'+hh*k+' l'+(-ox*k)+' '+(oy*k)+'z" fill="#cfd3d6"/><path d="M'+X(x)+' '+Y(y+hh)+' l'+ox*k+' '+(-oy*k)+' h'+w*k+' l'+(-ox*k)+' '+(oy*k)+'z" fill="#f4f5f5"/><rect x="'+X(x)+'" y="'+Y(y+hh)+'" width="'+w*k+'" height="'+hh*k+'" rx="'+(.015*k)+'" fill="'+fill+'" stroke="'+(stroke||'#b9bfc4')+'" stroke-width="1.5"/>';
+  const lbl=(x,y,t,sz,c)=>'<text x="'+X(x)+'" y="'+Y(y)+'" font-size="'+(sz||.055)*k+'" text-anchor="middle" fill="'+(c||'#14212b')+'" font-weight="700">'+t+'</text>';
+  const cx0=G.W/2,ix0=cx0-G.Wi/2,bx0=cx0-G.Wb/2;
+  // مجرى الكابلات الأفقي
+  const trX0=Math.min(ix0,bx0)-.05,trW=Math.max(G.Wi,G.Wb)+.1;h+=box3(trX0,G.yTr,trW,.1,'#f7f7f5','#c9ccce');
+  // صناديق الحماية
+  for(let i=0;i<Math.max(1,G.inv);i++){const cx=G.inv?ix0+i*(S.iw+G.gi)+S.iw/2:cx0,bw=Math.min(.42,S.iw*.95),x=cx-bw/2;
+    h+=box3(x,G.yBox,bw,G.boxH,'#e4e7ea','#9aa3ab')+'<rect x="'+X(x+.03)+'" y="'+Y(G.yBox+G.boxH-.04)+'" width="'+(bw-.06)*k+'" height="'+(G.boxH-.08)*k+'" fill="rgba(60,70,80,.55)" rx="3"/>';
+    const nb=5;for(let j=0;j<nb;j++){const bx=x+.05+j*(bw-.1)/nb;h+='<rect x="'+X(bx)+'" y="'+Y(G.yBox+G.boxH*.62)+'" width="'+((bw-.1)/nb-.01)*k+'" height="'+(.1*k)+'" fill="'+(j===1?'#e03b3b':'#f2f2f2')+'"/><rect x="'+X(bx+.01)+'" y="'+Y(G.yBox+G.boxH*.52)+'" width="'+(.02*k)+'" height="'+(.025*k)+'" fill="'+(j===2?'#29c46b':'#555')+'"/>'}
+    // أنابيب الكابلات
+    if(G.inv){for(let j=0;j<3;j++){const px=cx-.08+j*.08;h+='<rect x="'+X(px-.012)+'" y="'+Y(G.yInv)+'" width="'+(.024*k)+'" height="'+(G.yInv-G.yBox-G.boxH)*k+'" fill="#6b7178" rx="4"/>'}}
+    h+='<rect x="'+X(cx-.012)+'" y="'+Y(G.yBox)+'" width="'+(.024*k)+'" height="'+(G.yBox-G.yTr-.1)*k+'" fill="#6b7178" rx="4"/>';}
+  // الإنفرترات
+  for(let i=0;i<G.inv;i++){const x=ix0+i*(S.iw+G.gi),y=G.yInv,w=S.iw,hh=S.ih;
+    h+=box3(x,y,w,hh,'url(#iw)')+'<rect x="'+X(x)+'" y="'+Y(y+hh*.2)+'" width="'+w*k+'" height="'+hh*.2*k+'" fill="#2b2f33"/>';
+    for(let f2=0;f2<7;f2++)h+='<rect x="'+(X(x+w)+2)+'" y="'+(Y(y+hh*.92-f2*hh*.12)-oy*k*.5)+'" width="'+(ox*k-4)+'" height="'+(.016*k)+'" fill="#3a3f44"/>';
+    const sw=w*.3,sx=x+w/2-sw/2,sy=y+hh*.55;h+='<rect x="'+X(sx)+'" y="'+Y(sy+sw*.7)+'" width="'+sw*k+'" height="'+sw*.7*k+'" rx="5" fill="#15191d"/><rect x="'+X(sx+.012)+'" y="'+Y(sy+sw*.7-.012)+'" width="'+(sw-.024)*k+'" height="'+(sw*.7-.05)*k+'" fill="#33536b"/>'+
+      '<circle cx="'+X(sx+sw*.25)+'" cy="'+Y(sy+.018)+'" r="'+(.007*k)+'" fill="#2fd16f"/><circle cx="'+X(sx+sw*.5)+'" cy="'+Y(sy+.018)+'" r="'+(.007*k)+'" fill="#f0b429"/><circle cx="'+X(sx+sw*.75)+'" cy="'+Y(sy+.018)+'" r="'+(.007*k)+'" fill="#e04848"/>'+
+      lbl(x+w/2,y+hh*.08,'إنفرتر '+(i+1),.05,'#fff')}
+  // البطاريات
+  G.bs.forEach((b,i)=>{const x=bx0+b.x;if(S.bt==='rack'){h+=box3(x,0,b.w,b.h,'#3b4148','#2a2f34');for(let j=0;j<b.k;j++){const y=.12+j*b.mh;h+='<rect x="'+X(x+.04)+'" y="'+Y(y+b.mh-.015)+'" width="'+(b.w-.08)*k+'" height="'+(b.mh-.02)*k+'" fill="#f2f3f3" rx="3"/><rect x="'+X(x+b.w-.12)+'" y="'+Y(y+b.mh*.6)+'" width="'+(.05*k)+'" height="'+(.012*k)+'" fill="#2fd16f"/>'+lbl(x+b.w*.4,y+b.mh*.32,'بطارية',.035)}
+      h+='<circle cx="'+X(x+.08)+'" cy="'+Y(-.02)+'" r="'+(.025*k)+'" fill="#222"/><circle cx="'+X(x+b.w-.08)+'" cy="'+Y(-.02)+'" r="'+(.025*k)+'" fill="#222"/>'}
+    else{const y=b.y||0;h+=box3(x,y,b.w,b.h,'url(#iw)');[.22,.3,.38].forEach(p=>h+='<rect x="'+X(x+b.w*p)+'" y="'+Y(y+b.h-.04)+'" width="'+(.012*k)+'" height="'+(b.h-.08)*k+'" fill="#2b3a4a"/>');
+      h+='<rect x="'+X(x+b.w*.8)+'" y="'+Y(y+b.h*.82)+'" width="'+(.014*k)+'" height="'+(b.h*.22*k)+'" rx="3" fill="#15191d"/>';for(let j=0;j<4;j++)h+='<circle cx="'+X(x+b.w*.8+.007)+'" cy="'+Y(y+b.h*.8-j*.035)+'" r="'+(.0045*k)+'" fill="#2fd16f"/>';h+=lbl(x+b.w/2,y+.05,'بطارية '+(i+1),.04)}
+    // كابل من المجرى إلى البطارية
+    const topB=S.bt==='rack'?b.h:(b.y||0)+b.h;h+='<path d="M'+X(x+b.w/2)+' '+Y(G.yTr)+' V'+Y(topB)+'" stroke="#6b7178" stroke-width="'+(.02*k)+'" fill="none" stroke-linecap="round"/>'});
+  // خطوط الأبعاد
+  const dim=(x1,y1,x2,y2,t,off)=>{const v=x1===x2;let s='<g stroke="#c0392b" stroke-width="2" fill="#c0392b"><line x1="'+X(x1)+'" y1="'+Y(y1)+'" x2="'+X(x2)+'" y2="'+Y(y2)+'"/>';
+    s+=v?'<line x1="'+(X(x1)-8)+'" y1="'+Y(y1)+'" x2="'+(X(x1)+8)+'" y2="'+Y(y1)+'"/><line x1="'+(X(x1)-8)+'" y1="'+Y(y2)+'" x2="'+(X(x1)+8)+'" y2="'+Y(y2)+'"/>':'<line x1="'+X(x1)+'" y1="'+(Y(y1)-8)+'" x2="'+X(x1)+'" y2="'+(Y(y1)+8)+'"/><line x1="'+X(x2)+'" y1="'+(Y(y1)-8)+'" x2="'+X(x2)+'" y2="'+(Y(y1)+8)+'"/>';
+    s+='</g>';const tx=v?X(x1)+(off||0):(X(x1)+X(x2))/2,ty=v?(Y(y1)+Y(y2))/2:Y(y1)-10;
+    return s+'<text x="'+tx+'" y="'+ty+'" font-size="'+(.06*k)+'" font-weight="800" fill="#c0392b" text-anchor="middle" stroke="#fff" stroke-width="5" paint-order="stroke"'+(v?' transform="rotate(-90 '+tx+' '+ty+')"':'')+'>'+t+'</text>'};
+  h+=dim(0,G.H+.12,G.W,G.H+.12,'العرض المطلوب '+f(G.W)+' م');
+  h+=dim(G.W+.2,0,G.W+.2,G.H,'الارتفاع المطلوب '+f(G.H)+' م',-12);
+  if(G.inv)h+=dim(-.2,0,-.2,G.yInv,'أسفل الإنفرتر '+f(G.yInv)+' م',-12);
+  h+='</svg>';return {svg:h,G}}
+function instTable(S,G){const f=n=>fmtN(n);return '<table class="inst-t" dir="rtl"><tr><th>البيان</th><th>القيمة</th></tr>'+
+  '<tr><td>عدد الإنفرترات</td><td>'+G.inv+'</td></tr><tr><td>عدد البطاريات</td><td>'+G.bat+(G.bat?' · '+INST_BT[S.bt]:'')+'</td></tr>'+
+  '<tr><td>عرض الجدار المطلوب</td><td>'+f(G.W)+' م</td></tr><tr><td>الارتفاع المطلوب من الأرض</td><td>'+f(G.H)+' م</td></tr>'+
+  '<tr><td>عمق الأجهزة عن الجدار</td><td>'+f(G.D)+' م</td></tr><tr><td>مساحة عمل أمام الأجهزة</td><td>'+f(S.front)+' م</td></tr>'+
+  '<tr><td>مساحة الأرض المطلوبة</td><td>'+f(G.W*(G.D+S.front))+' م² (العرض '+f(G.W)+' م في العمق '+f(G.D+S.front)+' م)</td></tr>'+
+  (G.inv?'<tr><td>ارتفاع تثبيت أسفل الإنفرتر</td><td>'+f(G.yInv)+' م</td></tr><tr><td>المسافة بين الإنفرترات للتهوية</td><td>'+f(G.gi)+' م</td></tr>':'')+'</table>'}
+function instHtml(q){const p=sheetParts({...q,items:[],notes:[],showStamp:false});const S=instState(q),r=instSvg(S,{scale:300});
+  const intro='<div class="sh-title"><div class="ar">مخطط تنصيب الأجهزة</div><div class="en">INSTALLATION LAYOUT</div></div>'+
+    '<div class="sh-info"><div class="sh-box wide"><div class="l">الزبون</div><div class="v">'+(esc(q.recipient)||'—')+'</div></div><div class="sh-box"><div class="l">ملحق بعرض السعر</div><div class="v num">'+(q.number?'# '+esc(toLatin(q.number)):'—')+'</div></div><div class="sh-box"><div class="l">التاريخ</div><div class="v num">'+esc(fmtDate(q.date))+'</div></div></div>';
+  return '<div class="sheet a4 one">'+p.head+'<div class="sh-body"><div class="fit">'+intro+'<div class="inst-pic">'+r.svg+'</div>'+instTable(S,r.G)+
+    '<p class="inst-n">المخطط توضيحي والأبعاد تقريبية، وتُعتمد الأبعاد النهائية حسب الأجهزة المجهزة. يُترك 30 سم على الأقل حول الإنفرترات للتهوية، ويُفضّل مكان مسقف بعيد عن أشعة الشمس والرطوبة.</p></div></div>'+p.foot+'</div>'}
+const withIn=q=>!!(q&&q.inst&&q.inst.on);
+function instOpen(){if(!cur)return;const dlg=$('#instDlg');dlg.hidden=false;document.body.style.overflow='hidden';instRender()}
+function instSet(patch){cur.inst={...(cur.inst||{}),...patch};touch();instRender();instUI()}
+function instRender(){const S=instState(cur),r=instSvg(S,{scale:300});$('#instPic').innerHTML=r.svg;$('#instInfo').innerHTML=instTable(S,r.G);
+  $('#inInv').textContent=S.inv;$('#inBat').textContent=S.bat;$('#inBt').value=S.bt;['iw','ih','id','bw','bh','bd','rk','front'].forEach(k=>{const e=$('#in_'+k);if(e&&document.activeElement!==e)e.value=S[k]});$('#in_rkL').hidden=S.bt!=='rack';$('#inOn').checked=S.on}
+$('#instOpenB').onclick=()=>{flush();instOpen()};
+$('#instClose').onclick=()=>{$('#instDlg').hidden=true;document.body.style.overflow='';instUI()};
+$('#eInst').onchange=e=>instSet({on:e.target.checked});$('#inOn').onchange=e=>instSet({on:e.target.checked});
+document.querySelectorAll('[data-in]').forEach(b=>b.onclick=()=>{const S=instState(cur),k=b.dataset.in;instSet({[k]:Math.max(k==='inv'?0:0,Math.min(20,S[k]+(+b.dataset.d)))})});
+$('#inBt').onchange=e=>instSet({bt:e.target.value});
+$('#inReset').onclick=()=>{const c=instCounts(cur);instSet({inv:Math.max(1,c.inv),bat:c.bat})};
+['iw','ih','id','bw','bh','bd','rk','front'].forEach(k=>$('#in_'+k).oninput=e=>{const v=parseFloat(toLatin(e.target.value));if(!(v>0))return;cur.inst={...(cur.inst||{})};cur.inst.dim={...(cur.inst.dim||{}),[k]:v};touch();instRender()});
+$('#inPng').onclick=async e=>{const b=e.currentTarget;const S=instState(cur),r=instSvg(S,{scale:420});const svg=r.svg.replace('width="100%"','');const img=new Image();
+  img.onload=async()=>{const c=document.createElement('canvas');c.width=img.width||1600;c.height=img.height||1000;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0);
+    c.toBlob(async bl=>{const r2=await deliver('مخطط-تنصيب-'+toLatin(cur.number||'')+'.png',bl,'Alwadaq-Install-'+toLatin(cur.number||'').replace(/[^0-9A-Za-z_-]/g,'')+'.png');if(r2==='saved')toast('تم حفظ الصورة');else if(r2==='fail')toast('تعذّر حفظ الملف.')},'image/png')};
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)};
+function instUI(){const b=$('#instBox');if(!b||!cur)return;const S=instState(cur),c=instCounts(cur);$('#eInst').checked=S.on;
+  $('#instHint').textContent='من العرض: '+c.inv+' إنفرتر و '+c.bat+' بطارية. في المخطط: '+S.inv+' إنفرتر و '+S.bat+' بطارية.'}
 
 /* ---- sizing calculator ---- */
 function pickBest(list,needFn){let best=null;for(const it of list){const n=needFn(it);if(!(n>0)||!isFinite(n))continue;const cost=n*N(it.price);

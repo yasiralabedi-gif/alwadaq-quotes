@@ -24,6 +24,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Cairo",system-ui,sans-serif;overflow-x:clip}
+.wx{background:var(--card);border-radius:10px;padding:10px;font-size:13px}.wx table{width:100%;border-collapse:collapse;margin-top:6px;font-size:12px}.wx td,.wx th{padding:3px 4px;text-align:center;border-bottom:1px solid rgba(127,140,160,.25)}.wx .now{display:flex;flex-wrap:wrap;gap:4px 14px}
 .app{display:grid;grid-template-columns:380px minmax(0,1fr);min-height:100vh}
 aside{order:-1;height:100vh;overflow-y:auto;border-inline-end:1px solid var(--line);padding:18px 18px 40px}
 .view{position:sticky;top:0;height:100vh;background:#cfe3f0}
@@ -192,6 +193,7 @@ td{padding:6px 0;border-bottom:1px solid var(--line)}td.n{text-align:left;font-v
       <label>طول المبنى (م)<input type="number" id="bL" value="20" step="0.1" min="3"></label>
       <label>عرض المبنى (م)<input type="number" id="bW" value="15" step="0.1" min="3"></label>
       <label>ارتفاع المبنى (م)<input type="number" id="bH" value="9" step="0.1" min="2"></label>
+      <label>عدد الطوابق<input type="number" id="bFl" value="3" step="1" min="1"></label>
     </div>
     <p style="font-weight:700;margin:12px 0 4px">السقف</p>
     <div class="g2">
@@ -208,7 +210,7 @@ td{padding:6px 0;border-bottom:1px solid var(--line)}td.n{text-align:left;font-v
       <p class="hint" id="gableInfo" style="margin:4px 0 0"></p>
     </div>
     <p style="font-weight:700;margin:12px 0 4px">شكل البناية (اقتطاع أجزاء)</p>
-    <p class="hint" style="margin:0 0 6px">إذا لم تكن البناية مستطيلة، اقتطع منها أجزاء بالأبعاد. الجزء المقتطع يُزال بكامل ارتفاع البناية، وتُبنى التشريفة على حدوده الجديدة، ولا توضع فيه ألواح.</p>
+    <p class="hint" style="margin:0 0 6px">إذا لم تكن البناية مستطيلة، اقتطع منها أجزاء بالأبعاد. الجزء المقتطع يُزال من كل الطوابق أو من الطوابق العليا أو السفلى فقط حسب اختيارك، وتُبنى التشريفة على حدوده الجديدة، ولا توضع فيه ألواح.</p>
     <svg id="planPrev" viewBox="0 0 100 100" style="width:100%;max-height:220px;background:#fff;border:1px solid #dde3ea;border-radius:10px;margin-bottom:8px" aria-label="مخطط البناية من الأعلى"></svg>
     <div id="cutList"></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button type="button" id="addCutR">اقتطاع مستطيل من حافة</button><button type="button" id="addCutP">اقتطاع بشكل حر (نقاط)</button></div>
@@ -262,14 +264,18 @@ td{padding:6px 0;border-bottom:1px solid var(--line)}td.n{text-align:left;font-v
     <p class="note" id="azNote"></p>
   </details>
 
-  <details open><summary>الموقع من خرائط Google</summary>
+  <details open><summary>الموقع والطقس</summary>
+    <label>المحافظة<select id="gov"></select></label>
+    <div id="wxBox" class="wx" style="margin:8px 0 10px"></div>
+    <div id="llBox" hidden>
+    <p class="hint" style="margin:0 0 6px">موقع دقيق (اختياري): الصق رابط الموقع من خرائط Google.</p>
     <label>الصق رابط الموقع أو الإحداثيات<input type="text" id="gIn" placeholder="مثال: 32.0281, 44.3312 أو رابط google.com/maps/…" dir="ltr"></label>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
       <button type="button" class="pri" id="gGet">جلب الموقع</button>
       <a class="btn" id="gOpen" href="https://www.google.com/maps/@32,44.33,18z/data=!3m1!1e3" target="_blank" rel="noopener">فتح الموقع في خرائط Google</a>
     </div>
     <p class="note" id="gMsg"></p>
-    <div class="g3">
+    <div class="g3" id="llFields">
       <label>خط العرض<input type="number" id="lat" value="32.0" step="0.0001"></label>
       <label>خط الطول<input type="number" id="lon" value="44.33" step="0.0001"></label>
       <label>المنطقة الزمنية<input type="number" id="tz" value="3" step="0.5"></label>
@@ -281,6 +287,7 @@ td{padding:6px 0;border-bottom:1px solid var(--line)}td.n{text-align:left;font-v
     <label style="margin-top:6px">الزاوية 3<input type="text" id="c3" dir="ltr" placeholder="32.02801, 44.33145"></label>
     <div style="margin:8px 0"><button type="button" class="pri" id="cGet">حساب الأبعاد والاتجاه</button></div>
     <p class="note" id="cMsg"></p>
+    </div>
   </details>
 
   <details><summary>المسافة بين الصفوف وتجنب الظل</summary>
@@ -976,7 +983,9 @@ $('nbList').addEventListener('input', e => { const t = e.target, i = +t.dataset.
 $('nbList').addEventListener('click', e => { const d = e.target.dataset.nbdel; if (d !== undefined) { nbs.splice(+d, 1); renderNb(); schedule(); } });
 $('addNb').addEventListener('click', () => { const used = nbs.map(n => n.side), side = (['S', 'E', 'W', 'N'].find(s => !used.includes(s))) || 'S'; nbs.push({ side, h: 15, dist: 6, w: 20, d: 12, off: 0 }); renderNb(); schedule(); });
 // ---------- اقتطاع أجزاء من البناية ----------
-let cuts = [];
+let cuts = []; window.__cutsAll = () => cuts;
+const roofCuts = () => cuts.filter(c => c.fl !== 'bot');
+const flH = () => Math.max(1, num('bH')) / Math.max(1, Math.round(num('bFl')) || 1);
 const CSIDE = { S: 'الحافة الجنوبية', N: 'الحافة الشمالية', E: 'الحافة الشرقية', W: 'الحافة الغربية' };
 const parsePts = t => String(t || '').split(/[\n;]+/).map(l => l.trim()).filter(Boolean).map(l => l.replace(/،/g, ',').split(/[\s,]+/).map(Number)).filter(a => a.length >= 2 && isFinite(a[0]) && isFinite(a[1])).map(a => [a[0], a[1]]);
 function cutPoly(c, L, W) {
@@ -994,8 +1003,8 @@ function dilate(q, t) { const D = [[t, 0], [-t, 0], [0, t], [0, -t], [t, t], [t,
 const touches = (a, b) => { try { return polygonClipping.intersection(dilate(a, 0.05), ring1(b)).length > 0; } catch (e) { return false; } };
 // يحسب مضلعات الاقتطاع: المتلاصقة تُدمج، إلا إذا طُلب إبقاؤها منفصلة فيُترك بينها جدار
 let csKey = '', csVal = null;
-function cutSet(L, W) {
-  const k = JSON.stringify([L, W, cuts]); if (k === csKey) return csVal;
+function cutSet(L, W, list) {
+  const cuts = list || window.__cutsAll(); const k = JSON.stringify([L, W, cuts]); if (k === csKey) return csVal;
   const base = cuts.map(c => cutPoly(c, L, W)), adj = cuts.map(() => []), polys = [];
   base.forEach((a, i) => base.forEach((b, j) => { if (i !== j && a && b && touches(a, b)) adj[i].push(j); }));
   base.forEach((q, j) => {
@@ -1047,6 +1056,8 @@ function renderCuts() {
       <label>يبدأ بعد (م) من الزاوية ${c.side === 'E' || c.side === 'W' ? 'الشمالية' : 'الغربية'}<input type="number" step="0.05" min="0" data-ci="${i}" data-ck="off" value="${Number(c.off)}"></label>
       <label>طول القطع على الحافة (م)<input type="number" step="0.05" min="0.1" data-ci="${i}" data-ck="w" value="${Number(c.w)}"></label>
       <label>عمق القطع للداخل (م)<input type="number" step="0.05" min="0.1" data-ci="${i}" data-ck="d" value="${Number(c.d)}"></label></div>`)
+    + `<div class="g2" style="margin-top:6px"><label>الطوابق المقتطعة<select data-ci="${i}" data-ck="fl"><option value="all" ${!c.fl || c.fl === 'all' ? 'selected' : ''}>كل الطوابق</option><option value="top" ${c.fl === 'top' ? 'selected' : ''}>الطوابق العليا فقط (يبقى سطح أوطأ تحته)</option><option value="bot" ${c.fl === 'bot' ? 'selected' : ''}>الطوابق السفلى فقط (ممر أو كراج تحت البناية)</option></select></label>
+      <label ${!c.fl || c.fl === 'all' ? 'hidden' : ''}>عدد الطوابق<input type="number" step="1" min="1" data-ci="${i}" data-ck="n" value="${Number(c.n || 1)}"></label></div>`
     + `<div data-adj="${i}" hidden style="margin-top:8px;padding:8px;border-radius:8px;background:#fff7e6;border:1px solid #f0c36d"><p data-adjt="${i}" style="margin:0 0 6px;font-weight:700"></p>
       <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="cm${i}" data-ci="${i}" data-ck="sep" value="0" ${c.sep ? '' : 'checked'}> دمج معه (فتحة واحدة)</label>
       <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="cm${i}" data-ci="${i}" data-ck="sep" value="1" ${c.sep ? 'checked' : ''}> عدم الدمج (يبقى بينهما جدار فاصل)</label>
@@ -1054,12 +1065,12 @@ function renderCuts() {
   syncAdj();
 }
 function syncAdj() {
-  if (!cuts.length) return; const L = Math.max(3, num('bL')), W = Math.max(3, num('bW')), cs = cutSet(L, W);
+  if (!cuts.length) return; const L = Math.max(3, num('bL')), W = Math.max(3, num('bW')), cs = cutSet(L, W, cuts);
   cuts.forEach((c, i) => { const box = document.querySelector(`[data-adj="${i}"]`); if (!box) return; const n = cs.adj[i] || [];
     box.hidden = !n.length; if (n.length) document.querySelector(`[data-adjt="${i}"]`).textContent = 'هذا الاقتطاع ملاصق للاقتطاع ' + n.map(j => j + 1).join(' و ') + '. هل تريد دمجهما؟'; });
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-$('cutList').addEventListener('input', e => { const t = e.target, i = +t.dataset.ci, k = t.dataset.ck; if (!k || !cuts[i]) return; cuts[i][k] = k === 'side' || k === 'pts' ? t.value : k === 'sep' ? t.value === '1' : (parseFloat(t.value) || 0); if (k === 'sep') { cuts.forEach((c, j) => { if (j !== i && (cutSet(Math.max(3, num('bL')), Math.max(3, num('bW'))).adj[i] || []).includes(j)) c.sep = cuts[i].sep; }); renderCuts(); } if (k === 'side') renderCuts(); else syncAdj(); schedule(); });
+$('cutList').addEventListener('input', e => { const t = e.target, i = +t.dataset.ci, k = t.dataset.ck; if (!k || !cuts[i]) return; cuts[i][k] = k === 'side' || k === 'pts' || k === 'fl' ? t.value : k === 'n' ? Math.max(1, Math.round(+t.value || 1)) : k === 'sep' ? t.value === '1' : (parseFloat(t.value) || 0); if (k === 'sep') { cuts.forEach((c, j) => { if (j !== i && (cutSet(Math.max(3, num('bL')), Math.max(3, num('bW')), cuts).adj[i] || []).includes(j)) c.sep = cuts[i].sep; }); renderCuts(); } if (k === 'side' || k === 'fl') renderCuts(); else syncAdj(); schedule(); });
 $('cutList').addEventListener('click', e => { const d = e.target.dataset.cdel; if (d !== undefined) { cuts.splice(+d, 1); renderCuts(); schedule(); } });
 $('addCutR').addEventListener('click', () => { const L = num('bL'); cuts.push({ kind: 'rect', side: 'S', off: Math.max(0, +(L / 2 - 2).toFixed(2)), w: 4, d: 2 }); renderCuts(); schedule(); });
 $('addCutP').addEventListener('click', () => { const L = num('bL'), W = num('bW'); cuts.push({ kind: 'pts', pts: [[L - 4, W - 2], [L, W - 2], [L, W], [L - 4, W]].map(q => q.map(v => +v.toFixed(2)).join(', ')).join('\n') }); renderCuts(); schedule(); });
@@ -1166,7 +1177,7 @@ function P() {
     multi: chk('multi'), groups: grp.map(q => q.n), gGap: 1, gDrop: 0.5,
     gGaps: grp.slice(1).map(q => Math.max(0, +q.gap || 0)), gDrops: grp.slice(1).map(q => +q.drop || 0),
     gTilts: grp.map(q => q.tilt === '' ? null : Math.max(0, Math.min(75, +q.tilt))), gN: grp.map(q => q.cnt === '' || q.cnt == null ? null : Math.max(1, +q.cnt)), gMerge: grp.map(q => !!q.merge), gWalk: grp.map(q => q.walk ? Math.max(0.1, +q.walkW || 0.6) : 0), gWalkS: grp.map(q => q.walkS === 'back' ? 'back' : 'front'),
-    cuts: cutSet(Math.max(3, num('bL')), Math.max(3, num('bW'))).polys,
+    cuts: cutSet(Math.max(3, num('bL')), Math.max(3, num('bW')), roofCuts()).polys, floors: Math.max(1, Math.round(num('bFl')) || 1), cutsAll: JSON.parse(JSON.stringify(cuts)),
     nbs: nbs.map(n => ({ side: n.side, w: Math.max(1, +n.w || 1), d: Math.max(1, +n.d || 1), h: Math.max(1, +n.h || 1), dist: Math.max(0, +n.dist || 0), off: +n.off || 0 })), nb: nbs.length > 0,
     obs: obs.map(o => { const t = o.type || 'room', w = Math.max(0.2, o.w); if (t === 'stairs' && o.style === 'wall') { const e = wallLadGeom(o, num('bL'), num('bW')); return { type: t, style: 'wall', face: o.face || 'E', ePos: o.ePos, sw: o.sw, eFrom: Math.max(0, o.eFrom || 0), cage: o.cage !== false, weld: !!o.weld, x: e.x, z: e.z, w: e.w, d: e.d, h: Math.max(0.3, o.h), top: false }; }
       if (t === 'stairs' && o.style === 'escape') { const e = escGeom(o, num('bL'), num('bW'), num('bH')); return { type: t, style: 'escape', face: o.face || 'E', ePos: o.ePos, sw: o.sw, x: e.x, z: e.z, w: e.w, d: e.d, h: Math.max(0.3, o.h), top: false }; }
@@ -1174,7 +1185,7 @@ function P() {
       return { type: t, style: o.style || (t === 'sky' ? 'dome' : t === 'chim' ? 'pipe' : 'concrete'), face: o.face || (t === 'stairs' ? 'N' : 'S'), x: o.x, z: o.z, w, d: rnd ? w : Math.max(0.2, o.d), h: Math.max(t === 'shaft' ? 0.02 : 0.1, o.h), top: (t === 'room' || t === 'other') && o.top }; })
   };
 }
-{ const __P = P; P = function () { const p = __P(); if (p.roofShape === 'gable') { p.par = false; p.fromPar = false; p.cuts = []; p.lmode = 'auto'; gableSetup(p); } p.shape = bShape(p.L, p.W, p.cuts); return p; }; }
+{ const __P = P; P = function () { const p = __P(); if (p.roofShape === 'gable') { p.par = false; p.fromPar = false; p.cuts = []; p.cutsAll = []; p.lmode = 'auto'; gableSetup(p); } p.shape = bShape(p.L, p.W, p.cuts); return p; }; }
 // ---------- سقف كوخ (جملون): وجهان مائلان والقمة بارتفاع وموقع يحددهما المستخدم ----------
 function gableSetup(p) {
   const ax = p.ridgeAx, span = ax === 'x' ? p.W : p.L, rp = Math.min(span - 0.3, Math.max(0.3, p.ridgePos || span / 2)), H = p.H, rh = p.ridgeH;
@@ -1659,7 +1670,29 @@ function build() {
   clear(world); clear(dyn); panelsIM = steelIM = null; if (typeof selG !== 'undefined') { clear(selG); }
   bMats.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); bMats = [];
   // المبنى
-  if (p.shape) {
+  const partial = (p.cutsAll || []).some(c => c.fl === 'top' || c.fl === 'bot');
+  if (partial) {
+    // طبقات حسب الطوابق: كل طبقة لها شكلها حسب الاقتطاعات الفعالة فيها
+    const fh = p.H / p.floors, act = c => { const n = Math.min(p.floors, Math.max(1, c.n || 1)) * fh; return c.fl === 'top' ? [p.H - n, p.H] : c.fl === 'bot' ? [0, n] : [0, p.H]; };
+    const ys = [...new Set([0, p.H, ...p.cutsAll.flatMap(act)].map(v => +v.toFixed(4)))].sort((a, b) => a - b);
+    const top = p.roofType === 'sand' ? sandMat(1, 0.25) : new THREE.MeshStandardMaterial({ map: rep(TX.roof, 1 / 1.6, 1 / 1.6), roughness: 1 }); bMats.push(top);
+    for (let k = 0; k + 1 < ys.length; k++) {
+      const y0 = ys[k], y1 = ys[k + 1], mid = (y0 + y1) / 2; if (y1 - y0 < 0.01) continue;
+      const on = p.cutsAll.filter(c => { const r = act(c); return mid > r[0] && mid < r[1]; });
+      const shp = on.length ? bShape(p.L, p.W, cutSet(p.L, p.W, on).polys) : [[[[0, 0], [p.L, 0], [p.L, p.W], [0, p.W]]]];
+      if (!shp) continue;
+      const tx = rep(TX.facade, 1 / 3.5, 1 / fh); tx.offset.y = -y0 / fh; const side = new THREE.MeshStandardMaterial({ map: tx, color: 0xffffff, roughness: .9 }); bMats.push(side);
+      shp.forEach(pg => {
+        const sh = new THREE.Shape(pg[0].map(q => new THREE.Vector2(q[0], -q[1])));
+        pg.slice(1).forEach(hh => sh.holes.push(new THREE.Path(hh.map(q => new THREE.Vector2(q[0], -q[1])))));
+        const geo = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }); geo.rotateX(-Math.PI / 2); geo.translate(0, y0, 0);
+        const m = new THREE.Mesh(geo, [top, side]); m.castShadow = m.receiveShadow = true; m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), M.edge)); world.add(m);
+      });
+    }
+    // أعمدة تحت الطوابق المعلقة (الاقتطاع السفلي)
+    p.cutsAll.filter(c => c.fl === 'bot').forEach(c => { const q = cutPoly(c, p.L, p.W); if (!q) return; const hb = act(c)[1];
+      q.forEach(([x, z]) => { const cx = Math.min(p.L - .15, Math.max(.15, x)), cz = Math.min(p.W - .15, Math.max(.15, z)); box({ x0: cx - .15, x1: cx + .15, y0: 0, y1: hb, z0: cz - .15, z1: cz + .15 }, M.par); }); });
+  } else if (p.shape) {
     const top = p.roofType === 'sand' ? sandMat(1, 0.25) : new THREE.MeshStandardMaterial({ map: rep(TX.roof, 1 / 1.6, 1 / 1.6), roughness: 1 }), side = new THREE.MeshStandardMaterial({ map: rep(TX.facade, 1 / 3.5, 1 / 3), color: 0xffffff, roughness: .9 }); bMats.push(top, side);
     p.shape.forEach(pg => {
       const sh = new THREE.Shape(pg[0].map(q => new THREE.Vector2(q[0], -q[1])));
@@ -1748,7 +1781,7 @@ function build() {
   compass.E.position.set(C.x + cr, 0.6, C.z); compass.W.position.set(C.x - cr, 0.6, C.z);
   Object.values(compass).forEach(s => s.scale.set(ls, ls / 2, 1));
   sunMesh.scale.setScalar(R * 0.035);
-  updPath(); updSun(); stats(p, L0); drawDims(); if (p.gFacesList) $('gableInfo').textContent = 'ميل السقف: ' + p.gFacesList.map(f => 'الجانب ' + f.n + ' ' + fmt(f.pitch, 1) + '° وطول ميله ' + fmt(f.slope, 2) + ' م').join('، ') + '. الألواح تُثبَّت على الميل مباشرة (بدون حمالات مرتفعة).';
+  updPath(); updSun(); stats(p, L0); drawDims(); if (wxData) showWx(); if (p.gFacesList) $('gableInfo').textContent = 'ميل السقف: ' + p.gFacesList.map(f => 'الجانب ' + f.n + ' ' + fmt(f.pitch, 1) + '° وطول ميله ' + fmt(f.slope, 2) + ' م').join('، ') + '. الألواح تُثبَّت على الميل مباشرة (بدون حمالات مرتفعة).';
 }
 function cam(k) {
   const v = { p: [R * 0.85, R * 0.75, R * 1.25], t: [0, R * 2.3, 0.01], s: [0, R * 0.35, R * 2] }[k];
@@ -1949,10 +1982,36 @@ function parseLL(txt) {
   if ((m = txt.match(/(-?\d{1,2}\.\d+)\s*[,،\s]\s*(-?\d{1,3}\.\d+)/))) return ok(+m[1], +m[2]);
   return null;
 }
+const GOVS = [['baghdad', 'بغداد', 33.3152, 44.3661], ['najaf', 'النجف', 32.0259, 44.3462], ['karbala', 'كربلاء', 32.6160, 44.0249], ['babil', 'بابل (الحلة)', 32.4637, 44.4196], ['qadisiya', 'القادسية (الديوانية)', 31.9929, 44.9255], ['basra', 'البصرة', 30.5085, 47.7804],
+  ['dhiqar', 'ذي قار (الناصرية)', 31.0439, 46.2575], ['maysan', 'ميسان (العمارة)', 31.8356, 47.1440], ['muthanna', 'المثنى (السماوة)', 31.3099, 45.2803], ['wasit', 'واسط (الكوت)', 32.5128, 45.8182], ['diyala', 'ديالى (بعقوبة)', 33.7500, 44.6400], ['anbar', 'الأنبار (الرمادي)', 33.4206, 43.3078],
+  ['salah', 'صلاح الدين (تكريت)', 34.6071, 43.6782], ['kirkuk', 'كركوك', 35.4681, 44.3922], ['nineveh', 'نينوى (الموصل)', 36.3400, 43.1300], ['erbil', 'أربيل', 36.1911, 44.0092], ['sulay', 'السليمانية', 35.5613, 45.4374], ['duhok', 'دهوك', 36.8670, 42.9880], ['halabja', 'حلبجة', 35.1778, 45.9861]];
+$('gov').innerHTML = GOVS.map(g => `<option value="${g[0]}">${g[1]}</option>`).join('') + '<option value="custom">موقع دقيق (إحداثيات أو رابط خرائط Google)</option>';
+$('gov').value = 'najaf'; setTimeout(() => { syncGov(); loadWx(); }, 800);
+function syncGov() { const c = $('gov').value === 'custom'; $('llBox').hidden = false; $('llFields').hidden = !c; }
+$('gov').addEventListener('change', () => { const g = GOVS.find(x => x[0] === $('gov').value); if (g) { $('lat').value = g[2]; $('lon').value = g[3]; $('tz').value = 3; setOpenLink(g[2], g[3]); schedule(); } syncGov(); loadWx(); });
+const WXC = c => c === 0 ? 'صافٍ ☀️' : c <= 2 ? 'غائم جزئياً 🌤️' : c === 3 ? 'غائم ☁️' : c <= 48 ? 'ضباب 🌫️' : c <= 67 ? 'مطر 🌧️' : c <= 77 ? 'ثلج ❄️' : c <= 82 ? 'زخات مطر 🌦️' : 'عاصفة رعدية ⛈️';
+let wxKey = '', wxData = null;
+async function loadWx(force) {
+  const lat = +num('lat'), lon = +num('lon'), k = lat.toFixed(3) + ',' + lon.toFixed(3), box = $('wxBox');
+  if (!force && k === wxKey && wxData) return showWx(); wxKey = k;
+  const g = GOVS.find(x => x[0] === $('gov').value); box.innerHTML = 'جارٍ جلب الطقس' + (g ? ' في ' + g[1] : '') + '…';
+  try {
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat.toFixed(4) + '&longitude=' + lon.toFixed(4) + '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,cloud_cover,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunshine_duration,shortwave_radiation_sum&timezone=auto&forecast_days=7');
+    if (!r.ok) throw 0; wxData = await r.json(); if (k !== wxKey) return; showWx();
+  } catch (e) { wxData = null; box.innerHTML = 'تعذّر جلب الطقس الآن (يحتاج اتصالاً بالإنترنت). <button type="button" id="wxRe">إعادة المحاولة</button>'; const b = $('wxRe'); if (b) b.onclick = () => loadWx(true); }
+}
+function showWx() {
+  const d = wxData, box = $('wxBox'); if (!d || !d.current || !d.daily) return; const c = d.current, D = d.daily, g = GOVS.find(x => x[0] === $('gov').value);
+  const kwp = LR && cur ? cntP(LR.units) * cur.watt / 1000 : 0, days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  box.innerHTML = `<b>الطقس الآن${g ? ' في ' + g[1] : ''}</b><div class="now"><span>${WXC(c.weather_code)}</span><span>الحرارة ${fmt(c.temperature_2m, 0)}°م</span><span>الرطوبة ${fmt(c.relative_humidity_2m, 0)}٪</span><span>الغيوم ${fmt(c.cloud_cover, 0)}٪</span><span>الرياح ${fmt(c.wind_speed_10m, 0)} كم/س</span></div>
+  <table><tr><th>اليوم</th><th>الجو</th><th>العظمى/الصغرى</th><th>ساعات الشمس</th><th>الإشعاع ك.و.س/م²</th>${kwp ? '<th>إنتاج متوقع ك.و.س</th>' : ''}</tr>${D.time.map((t, i) => { const rad = (D.shortwave_radiation_sum[i] || 0) / 3.6;
+    return `<tr><td>${days[new Date(t + 'T12:00').getDay()]}</td><td>${WXC(D.weather_code[i]).split(' ').pop()}</td><td>${fmt(D.temperature_2m_max[i], 0)}° / ${fmt(D.temperature_2m_min[i], 0)}°</td><td>${fmt((D.sunshine_duration[i] || 0) / 3600, 1)}</td><td>${fmt(rad, 1)}</td>${kwp ? `<td>${fmt(rad * kwp * 0.78, 1)}</td>` : ''}</tr>`; }).join('')}</table>
+  <p class="hint" style="margin:6px 0 0">المصدر: Open-Meteo. الإنتاج المتوقع تقريبي (الإشعاع × قدرة الألواح ${fmt(kwp, 2)} ك.و ذروة × 78٪ كفاءة).</p>`;
+}
 function setOpenLink(lat, lon) { $('gOpen').href = 'https://www.google.com/maps/@' + lat.toFixed(6) + ',' + lon.toFixed(6) + ',19z/data=!3m1!1e3'; }
 function applyLoc(ll) {
   $('lat').value = ll.lat.toFixed(5); $('lon').value = ll.lon.toFixed(5);
-  $('tz').value = Math.round(ll.lon / 15); setOpenLink(ll.lat, ll.lon);
+  $('tz').value = Math.round(ll.lon / 15); setOpenLink(ll.lat, ll.lon); $('gov').value = 'custom'; syncGov(); loadWx();
 }
 $('gGet').addEventListener('click', () => {
   const raw = $('gIn').value, ll = parseLL(raw), msg = $('gMsg');
@@ -2663,6 +2722,8 @@ window.designerSetState = (st, ref) => { window.__qref = ref || '';
   Object.entries(st.v).forEach(([id, val]) => { const el = document.getElementById(id); if (!el) return; if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!val; else el.value = val; });
   grp = JSON.parse(JSON.stringify(st.grp || __init.grp)); nbs = JSON.parse(JSON.stringify(st.nbs || __init.nbs)); obs = JSON.parse(JSON.stringify(st.obs || __init.obs)); cuts = JSON.parse(JSON.stringify(st.cuts || []));
   document.querySelectorAll('input[id],select[id]').forEach(el => { if (st.v[el.id] !== undefined) el.dispatchEvent(new Event('change', { bubbles: true })); });
+  if (st.v.gov === undefined) { const la = +st.v.lat, lo = +st.v.lon, g = GOVS.find(x => Math.abs(x[2] - la) < 0.05 && Math.abs(x[3] - lo) < 0.05); $('gov').value = g ? g[0] : (isFinite(la) && st.v.lat !== undefined ? 'custom' : 'najaf'); }
+  syncGov(); loadWx();
   renderObs(); renderGrp(); renderNb(); renderCuts(); if (typeof ensureCo === 'function') ensureCo(); syncLabels(); build(); };
 window.designerInfo = () => ({ walk: LR && LR.walk, pitch: LR && LR.pitch, gap: LR && LR.rowGap, panels: LR ? cntP(LR.units) : 0, shape: cur && cur.shape, warn: LR && LR.manual ? LR.manual.warn : [] });
 window.designerHasPanels = () => !!(LR && LR.units && LR.units.length);
