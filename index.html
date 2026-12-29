@@ -301,6 +301,12 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
 .inst-pic{background:#fff;border-radius:10px;overflow:hidden;margin:8px 0;border:1px solid rgba(127,140,160,.3)}
 .inst-t{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.inst-t td,.inst-t th{border:1px solid #c9d2dc;padding:5px 8px;text-align:right}.inst-t th{background:#e3edf9;color:#14212b}
 .sheet .inst-pic{border:0;margin:6px auto;max-width:640px}.sheet .inst-pic svg{max-height:600px}.sheet .inst-t{font-size:13px;color:#14212b}.inst-n{font-size:12px;color:#555;margin:8px 0 0}
+.m-rows{display:grid;gap:10px;margin:10px 0}.m-row{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px}
+.m-row .mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.m-row .grid4{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:560px){.m-row .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}.m-res{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.7}
+.m-pv{overflow:hidden}.m-pv #mScale{transform-origin:top right;width:880px}
+.mt{width:100%;border-collapse:collapse;font-size:14px}.mt th{background:#1f4e8c;color:#fff;padding:8px 5px;font-weight:800;border:1px solid #1f4e8c}.mt td{border:1px solid #c9d2dc;padding:7px 5px;text-align:center;color:#14212b}
+.mt tr:nth-child(even) td{background:#f3f7fc}.mt td.pr{font-weight:900;color:#1f4e8c;white-space:nowrap}.mt td.no{font-weight:900}.m-note{font-size:12.5px;color:#444;margin-top:10px;line-height:1.7}
 </style>
 
 <header class="bar"><div class="bar-in">
@@ -308,6 +314,7 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
   <h1 id="barTitle">عروض الأسعار</h1>
   <button class="btn primary" id="dzSaveBar" hidden style="min-height:40px;padding:6px 14px;white-space:nowrap"><span id="dzSave">حفظ التصميم في العرض</span></button>
   <button class="dz-btn" id="designBtn" hidden>تصميم الألواح</button>
+  <button class="dz-btn" id="multiBtn">عروض متعددة</button>
   <span class="who" id="whoLbl"></span><button class="dz-btn" id="logoutBtn" hidden>خروج</button>
   <button class="icon-btn" id="usersBtn" aria-label="إدارة المستخدمين" title="إدارة المستخدمين"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></button>
   <button class="icon-btn" id="settingsBtn" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
@@ -432,6 +439,19 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
 </main>
 
 <!-- USERS -->
+<main id="vMulti" class="wrap" hidden>
+  <section class="card">
+    <h2>عروض متعددة <small>بدون ماركات: أحجام وأعداد وسعر نهائي</small></h2>
+    <p class="hint">أضف عدة منظومات، واكتب لكل واحدة أمبير النهار وأمبير الليل ومدة انقطاع الوطني. البرنامج يحسب المواد من قاعدة المواد والأسعار. تقدر تغيّر السعر النهائي يدوياً.</p>
+    <div class="grid2"><div class="field"><label for="mTo">إلى السيد/ة (اختياري)</label><input class="inp" id="mTo"></div><div class="field"><label for="mDate">التاريخ</label><input class="inp" id="mDate" type="date"></div></div>
+    <div class="field"><label for="mChg">ألواح إضافية لشحن البطاريات</label><select class="inp" id="mChg"><option value="1">نعم، أضف ألواحاً للشحن</option><option value="0">لا</option></select></div>
+    <div id="mRows" class="m-rows"></div>
+    <button class="btn" id="mAdd">إضافة منظومة</button>
+    <p class="hint" id="mWarn" style="color:var(--danger)"></p>
+  </section>
+  <section class="card"><h2>المعاينة</h2><div class="m-pv" id="mPv"><div id="mScale"></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn primary" id="mPdf">PDF</button><button class="btn" id="mPng">صورة</button><button class="btn" id="mPrt">طباعة</button></div></section>
+</main>
 <main id="vUsers" class="wrap" hidden>
   <section class="card" id="ownerCard" hidden>
     <h2>معلومات النظام <small>تظهر لك وحدك</small></h2>
@@ -817,10 +837,10 @@ function paginate(q,box){const p=sheetParts(q);
 /* ---------- views ---------- */
 let view='list',cur=null;
 function show(v){if(view==='settings'&&v!=='settings'&&setDirty())saveSettingsNow();view=v;$('#aSettings').hidden=v!=='settings';if(v==='settings')setUI();
-  for(const [id,name] of [['#vList','list'],['#vEdit','edit'],['#vPreview','preview'],['#vSettings','settings'],['#vUsers','users'],['#vInstall','install']])$(id).hidden=v!==name;$('#aInstall').hidden=v!=='install';$('#iDelC').hidden=true;$('#iDel').hidden=!(inst&&installs[inst.id]);
+  for(const [id,name] of [['#vMulti','multi'],['#vList','list'],['#vEdit','edit'],['#vPreview','preview'],['#vSettings','settings'],['#vUsers','users'],['#vInstall','install']])$(id).hidden=v!==name;$('#aInstall').hidden=v!=='install';$('#iDelC').hidden=true;$('#iDel').hidden=!(inst&&installs[inst.id]);
   $('#newBtn').hidden=v!=='list';$('#aEdit').hidden=v!=='edit';$('#aPreview').hidden=v!=='preview';
-  $('#backBtn').hidden=v==='list';$('#settingsBtn').hidden=v!=='list'||!isAdmin();$('#usersBtn').hidden=v!=='list'||!isAdmin();$('#logoutBtn').hidden=!(usersOn()&&me)||v!=='list';$('#designBtn').hidden=!(window.HAS_DESIGN&&v==='list');$('#vDesign').classList.toggle('off',v!=='design');
-  $('#barTitle').textContent={list:'عروض الأسعار',edit:'عرض رقم '+(cur?toLatin(cur.number):''),preview:'معاينة العرض '+(cur?toLatin(cur.number):''),settings:'الإعدادات',users:'إدارة المستخدمين',install:'تم التنفيذ',design:'تصميم الألواح'}[v];
+  $('#backBtn').hidden=v==='list';$('#settingsBtn').hidden=v!=='list'||!isAdmin();$('#usersBtn').hidden=v!=='list'||!isAdmin();$('#logoutBtn').hidden=!(usersOn()&&me)||v!=='list';$('#designBtn').hidden=!(window.HAS_DESIGN&&v==='list');$('#multiBtn').hidden=v!=='list';$('#vDesign').classList.toggle('off',v!=='design');
+  $('#barTitle').textContent={list:'عروض الأسعار',edit:'عرض رقم '+(cur?toLatin(cur.number):''),preview:'معاينة العرض '+(cur?toLatin(cur.number):''),settings:'الإعدادات',users:'إدارة المستخدمين',install:'تم التنفيذ',design:'تصميم الألواح',multi:'عروض متعددة'}[v];
   window.scrollTo(0,0);
 }
 let listTab='arc';
@@ -1363,10 +1383,49 @@ function sizeSystem(day,night,hrs,noChg,pick){const C=settings.catalog,out={item
   else if(peak>0)out.lines.push('⚠ لا توجد إنفرترات في قاعدة المواد.');
   if(bat){out.items.push(row(bat,bat.it.size||''));out.lines.push('البطاريات: '+fmtN(night)+' أمبير × '+fmtN(hrs)+' ساعة = '+fmtN(need)+' أمبير·ساعة ÷ ('+fmtN(N(bat.it.amps))+' × '+fmtN(N(bat.it.hours))+') = '+bat.n+' بطارية'+mine('bat',bat))}
   else if(need>0)out.lines.push('⚠ لا توجد بطاريات في قاعدة المواد.');
-  const np=pan?pan.n:0;
+  const np=pan?pan.n:0;out.sel={inv,bat,pan,peak,need,panReq};
   for(const e of C.ext.filter(x=>x.auto&&useOK(x,kd))){if(e.perPanel&&noChg==='none')continue;const q=e.perPanel?String(np||1):(e.qty||'جملة');out.items.push({desc:e.desc||'',type:'',size:'',qty:q,price:String(N(e.price)||'')})}
   return out}
 const fmtN=v=>{const r=Math.round(v*100)/100;return r.toLocaleString('en-US')};
+/* ---- عروض متعددة ---- */
+let mRows=LS.get('multiRows',null)||[{day:10,night:5,hrs:6},{day:20,night:10,hrs:8},{day:30,night:15,hrs:10}];
+const BRK=[6,10,16,20,25,32,40,50,63,80,100,125,160,200,250];
+function mCalc(r){const day=N(r.day),night=N(r.night),hrs=N(r.hrs);if(!(day>0||night>0))return null;
+  const keep=cur;cur={kind:'cash'};let o;try{o=sizeSystem(day,night,hrs,$('#mChg').value==='0',{})}finally{cur=keep}
+  const S=o.sel||{},q=x=>{const n=num(x);return n===null?1:n};let tot=0;for(const it of o.items)tot+=N(it.price)*q(it.qty);
+  const inv=S.inv,bat=S.bat,pan=S.pan,ia=inv?N(inv.it.maxAmp)*inv.n:S.peak,brk=BRK.find(b=>b>=Math.max(S.peak,ia)*1.25)||Math.ceil(ia*1.25);
+  return {inv:inv?{size:inv.it.size||(N(inv.it.maxAmp)+' A'),n:inv.n}:null,bat:bat?{size:bat.it.size||(N(bat.it.amps)+'A × '+N(bat.it.hours)+'h'),n:bat.n}:null,
+    pan:pan?{size:pan.it.watt?pan.it.watt+' W':(pan.it.size||''),n:pan.n}:null,brk:brk+' A',tot:Math.round(tot),warn:o.lines.filter(l=>l.startsWith('⚠'))}}
+function mSave(){LS.set('multiRows',mRows)}
+function mRender(){const box=$('#mRows');box.innerHTML='';const warn=new Set();
+  mRows.forEach((r,i)=>{const c=mCalc(r);(c?c.warn:[]).forEach(w=>warn.add(w));const d=document.createElement('div');d.className='m-row';
+    d.innerHTML='<div class="mh"><b>المنظومة '+(i+1)+'</b><button class="btn ghost" type="button" data-del>حذف</button></div><div class="grid4">'+
+      '<div class="field"><label>أمبير النهار</label><input class="inp ltr" data-k="day" inputmode="decimal"></div><div class="field"><label>أمبير الليل</label><input class="inp ltr" data-k="night" inputmode="decimal"></div>'+
+      '<div class="field"><label>مدة انقطاع الوطني (ساعة)</label><input class="inp ltr" data-k="hrs" inputmode="decimal"></div><div class="field"><label>السعر النهائي (اختياري)</label><input class="inp ltr" data-k="price" inputmode="decimal" placeholder="'+(c?fmtTotal(String(c.tot)):'')+'"></div></div><div class="m-res"></div>';
+    d.querySelectorAll('[data-k]').forEach(e=>{e.value=r[e.dataset.k]??'';e.oninput=()=>{r[e.dataset.k]=e.dataset.k==='price'?fmtTotal(e.value):e.value;mSave();mRes(d,r);mPreview()}});
+    d.querySelector('[data-del]').onclick=()=>{mRows.splice(i,1);mSave();mRender()};mRes(d,r);box.appendChild(d)});
+  $('#mWarn').textContent=[...warn].join(' ');mPreview()}
+function mRes(d,r){const c=mCalc(r),el=d.querySelector('.m-res');if(!c){el.textContent='اكتب أمبير النهار أو الليل.';return}
+  const P=d.querySelector('[data-k=price]');P.placeholder=fmtTotal(String(c.tot));
+  const L=o=>o?'<bdi dir="ltr">'+esc(o.size)+'</bdi> عدد '+o.n:'—';el.innerHTML='الإنفرتر: '+L(c.inv)+' · الحماية: <bdi dir="ltr">'+c.brk+'</bdi> · البطارية: '+L(c.bat)+' · الألواح: '+L(c.pan)+' · السعر المحسوب: '+fmtTotal(String(c.tot))}
+function mQ(){return {number:'',date:$('#mDate').value||today(),recipient:$('#mTo').value.trim(),items:[],notes:[],showStamp:true}}
+function multiHtml(q){const p=sheetParts({...q,items:[],notes:[]});const rows=mRows.map(r=>({r,c:mCalc(r)})).filter(x=>x.c);
+  const v=(o)=>o?'<b dir="ltr">'+esc(o.size)+'</b><br>العدد '+o.n:'—',A=x=>'<span dir="ltr">'+x+'</span>';
+  const t='<table class="mt" dir="rtl"><thead><tr><th>#</th><th>أمبير النهار</th><th>أمبير الليل</th><th>انقطاع الوطني</th><th>الإنفرتر<br>الحجم والعدد</th><th>الحماية</th><th>البطارية<br>الحجم والعدد</th><th>الألواح<br>الحجم والعدد</th><th>السعر النهائي</th></tr></thead><tbody>'+
+    rows.map((x,i)=>'<tr><td class="no">'+(i+1)+'</td><td>'+A(esc(fmtN(N(x.r.day)))+' A')+'</td><td>'+A(esc(fmtN(N(x.r.night)))+' A')+'</td><td>'+esc(fmtN(N(x.r.hrs)))+' ساعة</td><td>'+v(x.c.inv)+'</td><td>'+A(x.c.brk)+'</td><td>'+v(x.c.bat)+'</td><td>'+v(x.c.pan)+'</td><td class="pr">'+esc(fmtTotal(String(num(x.r.price)!==null?x.r.price:x.c.tot)))+'</td></tr>').join('')+'</tbody></table>';
+  const intro='<div class="sh-title"><div class="ar">عروض منظومات الطاقة الشمسية</div><div class="en">SOLAR SYSTEM OPTIONS</div></div>'+
+    '<div class="sh-info"><div class="sh-box wide"><div class="l">إلى السيد/ة</div><div class="v">'+(esc(q.recipient)||'—')+'</div></div><div class="sh-box"><div class="l">التاريخ</div><div class="v num">'+esc(fmtDate(q.date))+'</div></div><div class="sh-box"><div class="l">عدد العروض</div><div class="v num">'+rows.length+'</div></div></div>';
+  return '<div class="sheet a4 one">'+p.head+'<div class="sh-body"><div class="fit">'+intro+t+'<p class="m-note">الأسعار شاملة المواد المذكورة والملحقات والتنصيب حسب قاعدة الأسعار. الحماية: قيمة القاطع الرئيسي المقترح. للاستفسار والحجز: <b dir="ltr">07834794232</b></p></div></div>'+p.foot+'</div>'}
+function mPreview(){const sc=$('#mScale');sc.innerHTML=multiHtml(mQ());const sh=sc.firstChild;if(sh)fitOne(sh);const w=$('#mPv').clientWidth,k=Math.min(1,w/880);sc.style.transform='scale('+k+')';$('#mPv').style.height=(sc.offsetHeight*k)+'px';
+  sc.querySelectorAll('img').forEach(i=>i.addEventListener('load',()=>{fitOne(sh)},{once:true}))}
+$('#multiBtn').onclick=()=>{if(!$('#mDate').value)$('#mDate').value=today();show('multi');mRender();setTimeout(mPreview,200)};
+$('#mAdd').onclick=()=>{mRows.push({day:'',night:'',hrs:''});mSave();mRender()};
+$('#mChg').onchange=mRender;$('#mTo').oninput=mPreview;$('#mDate').onchange=mPreview;
+window.addEventListener('resize',()=>{if(view==='multi')mPreview()});
+$('#mPdf').onclick=e=>exportQuote(mQ(),'pdf',e.currentTarget,multiHtml,'عروض-منظومات-'+($('#mDate').value||today()),'Alwadaq-Options-');
+$('#mPng').onclick=e=>exportQuote(mQ(),'png',e.currentTarget,multiHtml,'عروض-منظومات-'+($('#mDate').value||today()),'Alwadaq-Options-');
+$('#mPrt').onclick=()=>printQuote(mQ(),multiHtml);
+
 const OPT=k=>!!(settings.initRules&&settings.initRules[k]);
 const kindOK=k=>can(k==='init'?'init':'cash')&&!(k!=='init'&&OPT('onlyInit')&&!isAdmin());
 const hideSysAmt=()=>!!cur&&(cur.kind||'cash')==='init'&&!isAdmin();
@@ -1608,7 +1667,7 @@ $('#ownerSave').onclick=async()=>{const d={};document.querySelectorAll('#ownerBo
 $('#newBtn').onclick=newQuote;
 $('#settingsBtn').onclick=()=>{renderSettings();show('settings')};
 $('#usersBtn').onclick=()=>{$('#codeShown').hidden=true;renderUsers();renderOwner();show('users')};
-$('#backBtn').onclick=()=>{if(view==='design'&&dzFor){$('#dzSaveBar').hidden=true;dzFor=null;show('edit');return}if(view==='design'){show('list');return}if(view==='install'){inst=null;renderList();show('list');return}if(view==='preview')show('edit');else{flush();cur=view==='edit'?null:cur;renderList();show('list')}};
+$('#backBtn').onclick=()=>{if(view==='multi'){show('list');return}if(view==='design'&&dzFor){$('#dzSaveBar').hidden=true;dzFor=null;show('edit');return}if(view==='design'){show('list');return}if(view==='install'){inst=null;renderList();show('list');return}if(view==='preview')show('edit');else{flush();cur=view==='edit'?null:cur;renderList();show('list')}};
 $('#q').addEventListener('input',renderList);
 window.appBack=()=>{if(view==='list')return false;$('#backBtn').click();return true};
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
