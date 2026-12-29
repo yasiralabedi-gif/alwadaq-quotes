@@ -302,7 +302,7 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
 .inst-t{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.inst-t td,.inst-t th{border:1px solid #c9d2dc;padding:5px 8px;text-align:right}.inst-t th{background:#e3edf9;color:#14212b}
 .sheet .inst-pic{border:0;margin:6px auto;max-width:640px}.sheet .inst-pic svg{max-height:600px}.sheet .inst-t{font-size:13px;color:#14212b}.inst-n{font-size:12px;color:#555;margin:8px 0 0}
 .m-rows{display:grid;gap:10px;margin:10px 0}.m-row{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px}
-.m-row .mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.m-row .grid4{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.m-row .mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.m-row .grid4{display:grid;gap:8px;grid-template-columns:repeat(5,minmax(0,1fr))}
 @media(max-width:560px){.m-row .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}.m-res{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.7}
 .m-pv{overflow:hidden}.m-pv #mScale{transform-origin:top right;width:880px}
 .mt{width:100%;border-collapse:collapse;font-size:14px}.mt th{background:#1f4e8c;color:#fff;padding:8px 5px;font-weight:800;border:1px solid #1f4e8c}.mt td{border:1px solid #c9d2dc;padding:7px 5px;text-align:center;color:#14212b}
@@ -1401,21 +1401,21 @@ function mRender(){const box=$('#mRows');box.innerHTML='';const warn=new Set();
   mRows.forEach((r,i)=>{const c=mCalc(r);(c?c.warn:[]).forEach(w=>warn.add(w));const d=document.createElement('div');d.className='m-row';
     d.innerHTML='<div class="mh"><b>المنظومة '+(i+1)+'</b><button class="btn ghost" type="button" data-del>حذف</button></div><div class="grid4">'+
       '<div class="field"><label>أمبير النهار</label><input class="inp ltr" data-k="day" inputmode="decimal"></div><div class="field"><label>أمبير الليل</label><input class="inp ltr" data-k="night" inputmode="decimal"></div>'+
-      '<div class="field"><label>مدة انقطاع الوطني (ساعة)</label><input class="inp ltr" data-k="hrs" inputmode="decimal"></div><div class="field"><label>السعر النهائي (اختياري)</label><input class="inp ltr" data-k="price" inputmode="decimal" placeholder="'+(c?fmtTotal(String(c.tot)):'')+'"></div></div><div class="m-res"></div>';
-    d.querySelectorAll('[data-k]').forEach(e=>{e.value=r[e.dataset.k]??'';e.oninput=()=>{r[e.dataset.k]=e.dataset.k==='price'?fmtTotal(e.value):e.value;mSave();mRes(d,r);mPreview()}});
+      '<div class="field"><label>مدة انقطاع الوطني (ساعة)</label><input class="inp ltr" data-k="hrs" inputmode="decimal"></div><div class="field"><label>معيار الحماية</label><select class="inp" data-k="ip">'+['IP20','IP54','IP65','IP66'].map(x=>'<option>'+x+'</option>').join('')+'</select></div><div class="field"><label>السعر النهائي (اختياري)</label><input class="inp ltr" data-k="price" inputmode="decimal" placeholder="'+(c?fmtTotal(String(c.tot)):'')+'"></div></div><div class="m-res"></div>';
+    d.querySelectorAll('[data-k]').forEach(e=>{e.value=r[e.dataset.k]??(e.dataset.k==='ip'?'IP65':'');e.oninput=()=>{r[e.dataset.k]=e.dataset.k==='price'?fmtTotal(e.value):e.value;mSave();mRes(d,r);mPreview()}});
     d.querySelector('[data-del]').onclick=()=>{mRows.splice(i,1);mSave();mRender()};mRes(d,r);box.appendChild(d)});
   $('#mWarn').textContent=[...warn].join(' ');mPreview()}
 function mRes(d,r){const c=mCalc(r),el=d.querySelector('.m-res');if(!c){el.textContent='اكتب أمبير النهار أو الليل.';return}
   const P=d.querySelector('[data-k=price]');P.placeholder=fmtTotal(String(c.tot));
-  const L=o=>o?'<bdi dir="ltr">'+esc(o.size)+'</bdi> عدد '+o.n:'—';el.innerHTML='الإنفرتر: '+L(c.inv)+' · الحماية: <bdi dir="ltr">'+c.brk+'</bdi> · البطارية: '+L(c.bat)+' · الألواح: '+L(c.pan)+' · السعر المحسوب: '+fmtTotal(String(c.tot))}
+  const L=o=>o?'<bdi dir="ltr">'+esc(o.size)+'</bdi> عدد '+o.n:'—';el.innerHTML='الإنفرتر: '+L(c.inv)+' · الحماية: <bdi dir="ltr">'+esc(r.ip||'IP65')+'</bdi> · البطارية: '+L(c.bat)+' · الألواح: '+L(c.pan)+' · السعر المحسوب: '+fmtTotal(String(c.tot))}
 function mQ(){return {number:'',date:$('#mDate').value||today(),recipient:$('#mTo').value.trim(),items:[],notes:[],showStamp:true}}
 function multiHtml(q){const p=sheetParts({...q,items:[],notes:[]});const rows=mRows.map(r=>({r,c:mCalc(r)})).filter(x=>x.c);
   const v=(o)=>o?'<b dir="ltr">'+esc(o.size)+'</b><br>العدد '+o.n:'—',A=x=>'<span dir="ltr">'+x+'</span>';
   const t='<table class="mt" dir="rtl"><thead><tr><th>#</th><th>أمبير النهار</th><th>أمبير الليل</th><th>انقطاع الوطني</th><th>الإنفرتر<br>الحجم والعدد</th><th>الحماية</th><th>البطارية<br>الحجم والعدد</th><th>الألواح<br>الحجم والعدد</th><th>السعر النهائي</th></tr></thead><tbody>'+
-    rows.map((x,i)=>'<tr><td class="no">'+(i+1)+'</td><td>'+A(esc(fmtN(N(x.r.day)))+' A')+'</td><td>'+A(esc(fmtN(N(x.r.night)))+' A')+'</td><td>'+esc(fmtN(N(x.r.hrs)))+' ساعة</td><td>'+v(x.c.inv)+'</td><td>'+A(x.c.brk)+'</td><td>'+v(x.c.bat)+'</td><td>'+v(x.c.pan)+'</td><td class="pr">'+esc(fmtTotal(String(num(x.r.price)!==null?x.r.price:x.c.tot)))+'</td></tr>').join('')+'</tbody></table>';
+    rows.map((x,i)=>'<tr><td class="no">'+(i+1)+'</td><td>'+A(esc(fmtN(N(x.r.day)))+' A')+'</td><td>'+A(esc(fmtN(N(x.r.night)))+' A')+'</td><td>'+esc(fmtN(N(x.r.hrs)))+' ساعة</td><td>'+v(x.c.inv)+'</td><td>'+A(esc(x.r.ip||'IP65'))+'</td><td>'+v(x.c.bat)+'</td><td>'+v(x.c.pan)+'</td><td class="pr">'+esc(fmtTotal(String(num(x.r.price)!==null?x.r.price:x.c.tot)))+'</td></tr>').join('')+'</tbody></table>';
   const intro='<div class="sh-title"><div class="ar">عروض منظومات الطاقة الشمسية</div><div class="en">SOLAR SYSTEM OPTIONS</div></div>'+
     '<div class="sh-info"><div class="sh-box wide"><div class="l">إلى السيد/ة</div><div class="v">'+(esc(q.recipient)||'—')+'</div></div><div class="sh-box"><div class="l">التاريخ</div><div class="v num">'+esc(fmtDate(q.date))+'</div></div><div class="sh-box"><div class="l">عدد العروض</div><div class="v num">'+rows.length+'</div></div></div>';
-  return '<div class="sheet a4 one">'+p.head+'<div class="sh-body"><div class="fit">'+intro+t+'<p class="m-note">الأسعار شاملة المواد المذكورة والملحقات والتنصيب حسب قاعدة الأسعار. الحماية: قيمة القاطع الرئيسي المقترح. للاستفسار والحجز: <b dir="ltr">07834794232</b></p></div></div>'+p.foot+'</div>'}
+  return '<div class="sheet a4 one">'+p.head+'<div class="sh-body"><div class="fit">'+intro+t+'<p class="m-note">الأسعار شاملة المواد المذكورة والملحقات والتنصيب حسب قاعدة الأسعار. الحماية: درجة حماية الأجهزة من الغبار والماء (IP). للاستفسار والحجز: <b dir="ltr">07834794232</b></p></div></div>'+p.foot+'</div>'}
 function mPreview(){const sc=$('#mScale');sc.innerHTML=multiHtml(mQ());const sh=sc.firstChild;if(sh)fitOne(sh);const w=$('#mPv').clientWidth,k=Math.min(1,w/880);sc.style.transform='scale('+k+')';$('#mPv').style.height=(sc.offsetHeight*k)+'px';
   sc.querySelectorAll('img').forEach(i=>i.addEventListener('load',()=>{fitOne(sh)},{once:true}))}
 $('#multiBtn').onclick=()=>{if(!$('#mDate').value)$('#mDate').value=today();show('multi');mRender();setTimeout(mPreview,200)};
