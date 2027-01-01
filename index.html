@@ -476,6 +476,15 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
       <div class="field"><label for="nuCode">الرمز</label><input class="inp ltr" id="nuCode" autocomplete="off"></div></div>
     <button class="btn" id="usrAdd">إضافة مستخدم</button>
   </section>
+  <section class="card" id="licCard" hidden>
+    <h2>اشتراكات الشركات <small>نسخ البرنامج التي تعطيها لشركات أخرى</small></h2>
+    <p class="hint">كل شركة لها نسخة خاصة بها تتحقق من اشتراكها عبر الإنترنت. عند الإيقاف أو انتهاء المدة تُقفل النسخة عندهم خلال دقائق (أو خلال 3 أيام إذا كانت بلا إنترنت). «تصفير الأجهزة» يسمح بتسجيل أجهزة جديدة.</p>
+    <div id="licList" style="display:grid;gap:10px"></div>
+    <h3 style="margin:12px 0 4px;font-size:15px">إضافة شركة جديدة</h3>
+    <div class="cat-row"><div class="field"><label for="licNew">اسم الشركة</label><input class="inp" id="licNew"></div></div>
+    <button class="btn" type="button" id="licAdd">إضافة اشتراك</button>
+    <p class="hint">بعد الإضافة تحتاج الشركة الجديدة نسخة مبنية برمزها وشعارها ورقمها.</p>
+  </section>
 </main>
 <!-- SETTINGS -->
 <main id="vSettings" class="wrap" hidden>
@@ -1860,10 +1869,47 @@ async function renderOwner(){const card=$('#ownerCard');card.hidden=true;if(!(ty
   box.querySelectorAll('[data-o]').forEach(el=>el.value=ownerRow[el.dataset.o]||'');card.hidden=false}
 $('#ownerSave').onclick=async()=>{const d={};document.querySelectorAll('#ownerBox [data-o]').forEach(el=>d[el.dataset.o]=el.value.trim());
   const {data,error}=await sb.from('owner_info').update({data:d,updated_at:new Date().toISOString()}).eq('id',me.id).select('id');toast(error||!data||!data.length?'تعذّر الحفظ'+(error?': '+error.message:''):'تم حفظ المعلومات')};
+/* ---------- company subscriptions (admin, cloud only) ---------- */
+const licDay=x=>x?new Date(Date.parse(x)+3*36e5).toISOString().slice(0,10):'';
+const licEnd=d=>new Date(d+'T23:59:59+03:00').toISOString();
+async function renderLic(){const card=$('#licCard');card.hidden=true;if(!(typeof cloudOn==='function'&&cloudOn()&&cloudReady&&isAdmin()))return;card.hidden=false;
+  const box=$('#licList');box.innerHTML='<p class="hint">جارٍ التحميل…</p>';
+  const {data,error}=await sb.from('licenses').select('*').order('created_at');
+  if(error){box.innerHTML='<p class="hint">جدول الاشتراكات غير موجود بعد. شغّل ملف licenses.sql في محرر SQL في Supabase مرة واحدة. ('+esc(error.message)+')</p>';return}
+  const {data:dv}=await sb.from('license_devices').select('*');const devs={};(dv||[]).forEach(d=>(devs[d.license_id]=devs[d.license_id]||[]).push(d));
+  box.innerHTML=data.length?'':'<p class="hint">لا توجد اشتراكات بعد.</p>';
+  data.forEach(l=>{const r=document.createElement('div');r.className='cat-row';
+    r.innerHTML='<div class="wide" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong data-l="t"></strong><span class="u-badge"></span></div>'+
+      '<div class="field"><label>اسم الشركة</label><input class="inp" data-l="company"></div><div class="field"><label>رمز النسخة</label><input class="inp ltr" data-l="id" readonly></div>'+
+      '<div class="field"><label>ينتهي في</label><input class="inp ltr" type="date" data-l="exp"></div><div class="field"><label>أقصى عدد أجهزة</label><input class="inp ltr" type="number" min="1" max="50" data-l="max"></div>'+
+      '<div class="wide" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" type="button" data-m="1">+ شهر</button><button class="btn" type="button" data-m="3">+ 3 أشهر</button><button class="btn" type="button" data-m="6">+ 6 أشهر</button><button class="btn" type="button" data-m="12">+ سنة</button></div>'+
+      '<div class="wide hint" data-l="devs"></div>'+
+      '<div class="u-acts"><button class="btn" type="button" data-l="tg"></button><button class="btn" type="button" data-l="reset">تصفير الأجهزة</button></div>';
+    const D=devs[l.id]||[];
+    const paint=()=>{const exp=l.expires_at&&Date.parse(l.expires_at)<Date.now();const left=l.expires_at?Math.ceil((Date.parse(l.expires_at)-Date.now())/864e5):null;
+      r.querySelector('[data-l=t]').textContent=l.company;const b=r.querySelector('.u-badge');
+      b.textContent=!l.active?'موقوف':exp?'منتهي':l.expires_at?'فعّال · باقي '+left+' يوم':'فعّال بلا تاريخ انتهاء';b.className='u-badge '+(l.active&&!exp?'u-on':'u-off');
+      const tg=r.querySelector('[data-l=tg]');tg.textContent=l.active?'إيقاف الاشتراك':'تفعيل الاشتراك';tg.className='btn'+(l.active?' danger':' primary');
+      r.querySelector('[data-l=exp]').value=licDay(l.expires_at);
+      r.querySelector('[data-l=devs]').textContent='الأجهزة المسجّلة: '+D.length+' من '+l.max_devices+(D.length?' · آخر اتصال: '+D.map(d=>new Date(d.last_seen).toLocaleString('en-GB',{timeZone:'Asia/Baghdad',dateStyle:'short',timeStyle:'short'})).join('، '):'')};
+    const upd=async p=>{p.updated_at=new Date().toISOString();const {error}=await sb.from('licenses').update(p).eq('id',l.id);if(error){toast('تعذّر الحفظ: '+error.message);return}Object.assign(l,p);paint();toast('تم الحفظ')};
+    r.querySelector('[data-l=company]').value=l.company;r.querySelector('[data-l=id]').value=l.id;r.querySelector('[data-l=max]').value=l.max_devices;
+    r.querySelector('[data-l=company]').onchange=e=>{const v=e.target.value.trim();if(v)upd({company:v})};
+    r.querySelector('[data-l=exp]').onchange=e=>upd({expires_at:e.target.value?licEnd(e.target.value):null});
+    r.querySelector('[data-l=max]').onchange=e=>{const n=Math.max(1,Math.min(50,parseInt(e.target.value)||1));e.target.value=n;upd({max_devices:n})};
+    r.querySelectorAll('[data-m]').forEach(bt=>bt.onclick=()=>{const base=new Date(Math.max(Date.now(),l.expires_at?Date.parse(l.expires_at):0));base.setMonth(base.getMonth()+ +bt.dataset.m);upd({expires_at:licEnd(new Date(base.getTime()+3*36e5).toISOString().slice(0,10)),active:true})});
+    r.querySelector('[data-l=tg]').onclick=()=>upd({active:!l.active});
+    r.querySelector('[data-l=reset]').onclick=async()=>{if(!D.length){toast('لا توجد أجهزة مسجّلة');return}if(!confirm('حذف الأجهزة المسجّلة لهذا الاشتراك؟ ستُسجَّل الأجهزة من جديد عند فتح البرنامج.'))return;
+      const {error}=await sb.from('license_devices').delete().eq('license_id',l.id);if(error){toast('تعذّر: '+error.message);return}D.length=0;paint();toast('تم تصفير الأجهزة')};
+    paint();box.appendChild(r)})}
+$('#licAdd').onclick=async()=>{const n=$('#licNew').value.trim();if(!n){toast('اكتب اسم الشركة');return}
+  const id='c-'+Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('');
+  const e=new Date(Date.now()+30*864e5+3*36e5).toISOString().slice(0,10);
+  const {error}=await sb.from('licenses').insert({id,company:n,active:true,expires_at:licEnd(e),max_devices:3});if(error){toast('تعذّر الإضافة: '+error.message);return}$('#licNew').value='';toast('أُضيف اشتراك '+n+' لمدة 30 يوماً');renderLic()};
 /* nav */
 $('#newBtn').onclick=newQuote;
 $('#settingsBtn').onclick=()=>{renderSettings();show('settings')};
-$('#usersBtn').onclick=()=>{$('#codeShown').hidden=true;renderUsers();renderOwner();show('users')};
+$('#usersBtn').onclick=()=>{$('#codeShown').hidden=true;renderUsers();renderOwner();renderLic();show('users')};
 $('#backBtn').onclick=()=>{if(view==='multi'){show('list');return}if(view==='design'&&dzFor){$('#dzSaveBar').hidden=true;dzFor=null;show('edit');return}if(view==='design'){show('list');return}if(view==='install'){inst=null;renderList();show('list');return}if(view==='preview')show('edit');else{flush();cur=view==='edit'?null:cur;renderList();show('list')}};
 $('#q').addEventListener('input',renderList);
 window.appBack=()=>{if(view==='list')return false;$('#backBtn').click();return true};
