@@ -1229,7 +1229,7 @@ const stage = $('stage');
 if (!window.THREE) { $('loading').textContent = 'تعذّر تحميل محرك العرض. تحقق من الاتصال بالإنترنت ثم أعد فتح الصفحة.'; throw new Error('three missing'); }
 $('loading').remove();
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, /Android|iPhone|iPad/i.test(navigator.userAgent) ? 1.5 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
@@ -1650,7 +1650,7 @@ function drawObs(o, p) {
 }
 
 let cur, LR, ST, C = new THREE.Vector3(), R = 20;
-function build() {
+function build() { window.__dzDirty && window.__dzDirty();
   cur = P(); const p = cur; p.shape = bShape(p.L, p.W, p.cuts); p.dev = localDev(p);
   pivot.position.set(p.L / 2, 0, p.W / 2); pivot.rotation.y = -p.rot * D2R; inner.position.set(-p.L / 2, 0, -p.W / 2);
   let L0;
@@ -1837,7 +1837,7 @@ function setReal(on) {
   scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); });
   updSun(); if (!on) sunMesh.visible = true;
 }
-function updSun() {
+function updSun() { window.__dzDirty && window.__dzDirty();
   const n = dayN(), t = +$('time').value, s = sunPos(cur.lat, n, t), v = sunVec(s);
   const d = new THREE.Vector3(v.x, v.y, v.z), up = s.el > 0;
   const k = Math.max(0, Math.min(1, Math.sin(s.el) * 3));
@@ -1941,17 +1941,25 @@ document.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', (
 let playing = false, recording = false;
 $('play').addEventListener('click', () => { playing = !playing; $('play').textContent = playing ? 'إيقاف' : 'تشغيل'; });
 const rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function resize() { window.__dzDirty && window.__dzDirty(); const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 const ro = new ResizeObserver(resize); ro.observe(stage);
 let last = 0;
+// رسم عند الحاجة فقط: لا يعيد رسم المشهد إذا لم يتغير شيء، ويتوقف كلياً وهو مخفي
+let dirty = 3; window.__dzDirty = () => { dirty = 3; };
+['pointerdown', 'pointermove', 'wheel', 'input', 'change', 'click', 'keydown', 'touchmove'].forEach(ev => window.addEventListener(ev, () => { dirty = 3; }, { passive: true, capture: true }));
+setInterval(() => { if (dirty < 1) dirty = 1; }, 1500);
 function loop(ts) {
   requestAnimationFrame(loop);
+  if ((document.hidden || window.__dzHidden) && !recording) return;
   if (playing && ts - last > 33) {
     last = ts; const tr = $('time'); let v = +tr.value + (rm ? 0.1 : 0.03);
     if (v > +tr.max) v = +tr.min; tr.value = v; updSun();
   }
   if (recording === 'auto') return;
-  controls.update(); renderer.render(scene, camera);
+  if (controls.update()) dirty = 3;
+  if (playing || recording) dirty = Math.max(dirty, 1);
+  if (dirty <= 0) return; dirty--;
+  renderer.render(scene, camera);
   if (recording === 'manual' && vidFrame) vidFrame(ts);
 }
 function syncLabels() {
