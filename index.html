@@ -298,7 +298,8 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
 .inst-dlg[hidden]{display:none}.inst-in{background:var(--surface);color:inherit;border-radius:16px;max-width:980px;width:100%;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
 .inst-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:18px}.inst-ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin-bottom:8px}
 .inst-cnt{display:flex;align-items:center;gap:6px}.inst-cnt b{min-width:28px;text-align:center;font-size:18px}.inst-cnt .btn{min-width:40px;padding:6px 10px}
-.inst-sel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--accent-soft);border-radius:10px;padding:8px;margin:6px 0}.inst-sel .btn{padding:5px 12px;min-height:34px}.inst-sel .btn.on{background:var(--accent);color:var(--accent-ink)}
+.inst-sel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--accent-soft);border-radius:10px;padding:8px;margin:6px 0}.inst-arw{display:inline-flex;gap:4px}.inst-arw .btn{min-width:46px;font-size:18px}.inst-sel select.inp{width:auto;min-height:34px;padding:4px 8px}
+.inst-sel .btn{padding:5px 12px;min-height:34px}.inst-sel .btn.on{background:var(--accent);color:var(--accent-ink)}
 .inst-zb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0 0}.inst-zb .btn{min-width:42px;padding:4px 12px;min-height:36px;font-size:18px;font-weight:800}.inst-zb .btn.ghost{font-size:14px}
 .inst-pic{background:#fff;border-radius:10px;overflow:hidden;margin:8px 0;border:1px solid rgba(127,140,160,.3)}
 .inst-t{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.inst-t td,.inst-t th{border:1px solid #c9d2dc;padding:5px 8px;text-align:right}.inst-t th{background:#e3edf9;color:#14212b}
@@ -606,8 +607,11 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
     <div class="field"><label id="in_bwN">عرض البطارية</label><input class="inp ltr" id="in_bw" inputmode="decimal"></div><div class="field"><label id="in_bhN">ارتفاع البطارية</label><input class="inp ltr" id="in_bh" inputmode="decimal"></div><div class="field"><label id="in_bdN">عمق البطارية</label><input class="inp ltr" id="in_bd" inputmode="decimal"></div>
     <div class="field" id="in_rkL"><label>وحدات في كل خزانة</label><input class="inp ltr" id="in_rk" inputmode="numeric"></div><div class="field"><label>مساحة عمل أمام الأجهزة</label><input class="inp ltr" id="in_front" inputmode="decimal"></div>
     <button class="btn ghost" id="inDimReset">إرجاع الأبعاد الافتراضية</button></div></details>
-  <p class="hint" style="margin:4px 0">اسحب أي إنفرتر أو بطارية لتحريكه. اضغط على البطارية لتختارها ثم غيّر اتجاهها.</p>
-  <div id="inSelBar" class="inst-sel" hidden><b id="inSelN"></b><span id="inRotBox">الاتجاه: <button class="btn" data-rot="f">أمام</button><button class="btn" data-rot="b">خلف</button><button class="btn" data-rot="r">يمين</button><button class="btn" data-rot="l">يسار</button></span><button class="btn ghost" id="inSelReset">إرجاع موقعه</button></div>
+  <p class="hint" style="margin:4px 0">اضغط على أي إنفرتر أو بطارية أو الباسبار لتختاره، ثم حرّكه بالأسهم بخطوات ثابتة. الأعلى والأسفل يحرّك الصف كله حتى تبقى الأجهزة على مستوى واحد.</p>
+  <div id="inSelBar" class="inst-sel" hidden><b id="inSelN"></b>
+    <span class="inst-arw"><button class="btn" data-mv="u" title="للأعلى">▲</button><button class="btn" data-mv="d" title="للأسفل">▼</button><button class="btn" data-mv="r" title="لليمين">▶</button><button class="btn" data-mv="l" title="لليسار">◀</button></span>
+    <select class="inp" id="inStep" title="مقدار الخطوة"><option value="0.05">خطوة 5 سم</option><option value="0.1" selected>خطوة 10 سم</option><option value="0.2">خطوة 20 سم</option><option value="0.5">خطوة 50 سم</option></select>
+    <select class="inp" id="inMvMode"><option value="g">يمين ويسار: المجموعة كلها</option><option value="1">يمين ويسار: هذا الجهاز فقط</option></select><span id="inRotBox">الاتجاه: <button class="btn" data-rot="f">أمام</button><button class="btn" data-rot="b">خلف</button><button class="btn" data-rot="r">يمين</button><button class="btn" data-rot="l">يسار</button></span><button class="btn ghost" id="inSelReset">إرجاع موقعه</button></div>
   <div class="inst-zb"><button class="btn" id="inZin" title="تكبير">+</button><button class="btn" id="inZout" title="تصغير">−</button><button class="btn ghost" id="inZfit">الحجم الكامل</button><span id="inZv" class="hint">100%</span><span class="hint">كبّر أو صغّر بإصبعين، وحرّك الصورة بإصبع واحد بعد التكبير</span></div>
   <div id="instPic" class="inst-pic" style="touch-action:none"></div>
   <div id="instInfo"></div>
@@ -1315,7 +1319,7 @@ function instState(q){const c=instCounts(q);const s=q.inst||{};const S={on:!!s.o
   return S}
 function instGeom(S){
   const m=.3,gi=Math.max(.05,+S.gap||.3),inv=Math.max(0,S.inv|0),bat=Math.max(0,S.bat|0),wW=+S.wallW>0?+S.wallW:0,wH=+S.wallH>0?+S.wallH:0,PH=S.look==='photo';
-  const pos=S.pos||{},rot=S.rot||[],off=(t,i)=>{const o=(pos[t]||[])[i];return o?{dx:+o.dx||0,dy:+o.dy||0}:{dx:0,dy:0}};
+  const pos=S.pos||{},rot=S.rot||[],off=(t,i)=>{const o=(pos[t]||[])[i]||{},g=pos[t+'G']||{};return t==='bus'?{dx:+o.dx||0,dy:+o.dy||0}:{dx:(+g.dx||0)+(+o.dx||0),dy:+g.dy||0}};
   const avail=wW?wW-2*m:Infinity,perRow=inv?Math.max(1,Math.min(inv,Math.floor((avail+gi)/(S.iw+gi)))):0,rows=inv?Math.ceil(inv/perRow):0,rg=.35;
   const Wi=inv?perRow*S.iw+(perRow-1)*gi:0;
   // البطاريات: كل جهاز (أو خزانة رف) له عرض حسب اتجاهه
@@ -1326,13 +1330,13 @@ function instGeom(S){
       for(let i=0;i<bat;i++){const r=rot[i]||'f',side=r==='l'||r==='r';bs.push({w:side?bd:S.bw,fw:S.bw,d:side?S.bw:bd,h:bh,y:wall?.35:0,r})}}}
   const bg=S.bt==='rack'?.1:S.bt==='wall'?.1:.08,Wb=bs.reduce((a,b)=>a+b.w,0)+Math.max(0,bs.length-1)*bg;
   const wOn=S.wv!==false&&String(S.cab)!=='0'&&inv>0&&bs.length>0,busOn=wOn&&(S.bus==='1'||(S.bus!=='0'&&inv>1));
-  const yTr=busOn?Math.max(Hb+.58,.68):Math.max(Hb+.25,.5),yBox=yTr+.1+.12,boxH=.32,yInv=Math.max(yBox+boxH+.18,1.1);
+  const yTr=busOn?Math.max(Hb+.7,.8):Math.max(Hb+.25,.5),yBox=yTr+.1+.12,boxH=.32,yInv=Math.max(yBox+boxH+.18,1.1);
   const Wdef=Math.max(Wi,Wb,.8)+2*m,cx=(wW||Wdef)/2;
   // مواقع الإنفرترات (تلقائي + إزاحة يدوية)
   const iv=[];for(let i=0;i<inv;i++){const r=Math.floor(i/perRow),c=i%perRow,nr=Math.min(perRow,inv-r*perRow),w0=nr*S.iw+(nr-1)*gi,o=off('inv',i);
     iv.push({x:cx-w0/2+c*(S.iw+gi)+o.dx,y:Math.max(.2,yInv+r*(S.ih+rg)+o.dy),w:S.iw,h:S.ih,row:r,i})}
   let bx=cx-Wb/2;bs.forEach((b,i)=>{const o=off('bat',i);b.x=bx+o.dx;b.y=Math.max(0,b.y+o.dy);b.i=i;bx+=b.w+bg});
-  let bus=null;if(busOn){const o=off('bus',0),sl=Math.max(bs.length,inv),bw=Math.max(.2,sl*.075+.05),w=2*bw+.09;bus={x:cx-w/2+o.dx,y:Math.max(.1,Hb+.24+o.dy),w,h:.1,bw}}
+  let bus=null;if(busOn){const o=off('bus',0),sl=Math.max(bs.length,inv),bw=Math.max(.2,sl*.075+.05),w=2*bw+.09;const bt=Math.max(...bs.map(b=>b.y+b.h));bus={x:cx-w/2+o.dx,y:Math.max(.1,(bt+yTr)/2-.05+o.dy),w,h:.1,bw}}
   const all=[...iv,...bs,...(bus?[bus]:[])],L=all.length?Math.min(...all.map(d=>d.x)):cx-.4,R=all.length?Math.max(...all.map(d=>d.x+d.w)):cx+.4,T=Math.max(inv?0:yBox+boxH,...all.map(d=>d.y+d.h));
   const Wr=R-L+2*m,Hr=T+.3,D=Math.max(S.id,Db,...bs.map(b=>b.d),.15);
   const x0=Math.min(0,L-m),x1=Math.max(R+m,wW||0),W=x1-x0,H=Math.max(Hr,wH);
@@ -1405,7 +1409,7 @@ function instSvg(S,opt){opt=opt||{};const G=instGeom(S),WR=S.wv===false?null:ins
     for(let j=0;j<5;j++){const bx=x+.05+j*(bw-.1)/5;h+='<rect x="'+X(bx)+'" y="'+Y(G.yBox+G.boxH*.62)+'" width="'+((bw-.1)/5-.01)*k+'" height="'+(.1*k)+'" fill="'+(j===1?'#e03b3b':'#f2f2f2')+'"/><rect x="'+X(bx+.01)+'" y="'+Y(G.yBox+G.boxH*.52)+'" width="'+(.02*k)+'" height="'+(.025*k)+'" fill="'+(j===2?'#29c46b':'#555')+'"/>'}
     if(G.inv&&d.y>G.yBox+G.boxH)for(let j=0;j<3;j++)h+=pipe(cxx-.08+j*.08,G.yBox+G.boxH,d.y);
     h+=pipe(cxx,G.yTr+.1,G.yBox)});
-  const grp=(id,inner,d)=>ed?'<g data-dev="'+id+'" style="cursor:grab">'+inner+(sel===id?'<rect x="'+(X(d.x)-6)+'" y="'+(Y(d.y+d.h)-6)+'" width="'+(d.w*k+12)+'" height="'+(d.h*k+12)+'" fill="none" stroke="#4f9d2a" stroke-width="4" stroke-dasharray="12 6" rx="8"/>':'')+'<rect x="'+X(d.x)+'" y="'+Y(d.y+d.h)+'" width="'+d.w*k+'" height="'+d.h*k+'" fill="transparent"/></g>':inner;
+  const grp=(id,inner,d)=>ed?'<g data-dev="'+id+'" style="cursor:pointer">'+inner+(sel===id?'<rect x="'+(X(d.x)-6)+'" y="'+(Y(d.y+d.h)-6)+'" width="'+(d.w*k+12)+'" height="'+(d.h*k+12)+'" fill="none" stroke="#4f9d2a" stroke-width="4" stroke-dasharray="12 6" rx="8"/>':'')+'<rect x="'+X(d.x)+'" y="'+Y(d.y+d.h)+'" width="'+d.w*k+'" height="'+d.h*k+'" fill="transparent"/></g>':inner;
   // الإنفرترات
   G.iv.forEach(d=>{const {x,y,w,h:hh}=d;let s='';
     if(PH){const key=S.ip==='IP20'?'inv20':'inv65';s=img(DEVIMG[key+'-nb'],x,y,w,hh)+logo(S.brI,BRBOX[key],x,y,w,hh)+lbl(x+w/2,y+hh+.03,'إنفرتر '+(d.i+1)+' · '+S.ip,.045)}
@@ -1483,7 +1487,7 @@ function instHtml(q){const p=sheetParts({...q,items:[],notes:[],showStamp:false}
     '<p class="inst-n">المخطط توضيحي والأبعاد تقريبية، وتُعتمد الأبعاد النهائية حسب الأجهزة المجهزة. يُترك 30 سم على الأقل حول الإنفرترات للتهوية، ويُفضّل مكان مسقف بعيد عن أشعة الشمس والرطوبة.</p></div></div>'+p.foot+'</div>'}
 const withIn=q=>!!(q&&q.inst&&q.inst.on);
 function instOpen(){if(!cur)return;const dlg=$('#instDlg');dlg.hidden=false;document.body.style.overflow='hidden';instRender()}
-function instSet(patch){cur.inst={...(cur.inst||{}),...patch};touch();instRender();instUI()}
+function instSet(patch){if(['inv','bat','bt','rk'].some(k=>k in patch)&&!('pos' in patch)){const o=(cur.inst&&cur.inst.pos)||{};patch.pos={invG:{dy:(o.invG||{}).dy||0},batG:{dy:(o.batG||{}).dy||0}};instSel=''}cur.inst={...(cur.inst||{}),...patch};touch();instRender();instUI()}
 let instSel='';
 function instRender(){const S=instState(cur),r=instSvg(S,{scale:300,edit:true,sel:instSel});$('#instPic').innerHTML=r.svg;instZApply();instSelUI(S);$('#instInfo').innerHTML=instTable(S,r.G);
   $('#inInv').textContent=S.inv;$('#inBat').textContent=S.bat;$('#inBt').value=S.bt;const RK=S.bt==='rack',PHh=S.look==='photo',rcw=S.rbw||(PHh?.62:.6),EV={...S,bw:RK?rcw:S.bw,bh:RK?(S.rbh||(PHh?rcw*82/361:.15)):S.bh,bd:RK?(S.rbd||.5):S.bd};
@@ -1510,7 +1514,15 @@ function instSelUI(S){const bar=$('#inSelBar');if(!instSel){bar.hidden=true;retu
   bar.hidden=false;$('#inSelN').textContent=t==='bus'?'باسبار DC':(t==='inv'?'إنفرتر ':(S.bt==='rack'?'خزانة بطاريات ':'بطارية '))+(n+1);$('#inRotBox').hidden=t!=='bat';
   const r=(S.rot||[])[n]||'f';bar.querySelectorAll('[data-rot]').forEach(b=>b.classList.toggle('on',b.dataset.rot===r))}
 document.querySelectorAll('#inSelBar [data-rot]').forEach(b=>b.onclick=()=>{if(!instSel)return;const n=+instSel.split(':')[1];const rot=(cur.inst&&cur.inst.rot||[]).slice();rot[n]=b.dataset.rot;instSet({rot})});
-$('#inSelReset').onclick=()=>{if(!instSel)return;const [t,i]=instSel.split(':');const pos=JSON.parse(JSON.stringify(cur.inst&&cur.inst.pos||{}));if(pos[t])pos[t][+i]=null;instSet({pos})};
+
+document.querySelectorAll('#inSelBar [data-mv]').forEach(b=>b.onclick=()=>{if(!instSel)return;const [t,i]=instSel.split(':'),n=+i,st=+$('#inStep').value||.1,m=b.dataset.mv,v=(m==='u'||m==='r')?st:-st;
+  const pos=JSON.parse(JSON.stringify(cur.inst&&cur.inst.pos||{})),r2=x=>Math.round(x*100)/100;
+  if(t==='bus'){pos.bus=pos.bus||[];const o=pos.bus[0]||{dx:0,dy:0};pos.bus[0]=m==='u'||m==='d'?{dx:o.dx,dy:r2(o.dy+v)}:{dx:r2(o.dx+v),dy:o.dy}}
+  else if(m==='u'||m==='d'){const g=pos[t+'G']||{};pos[t+'G']={dx:g.dx||0,dy:r2((g.dy||0)+v)}}
+  else if($('#inMvMode').value==='g'){const g=pos[t+'G']||{};pos[t+'G']={dx:r2((g.dx||0)+v),dy:g.dy||0}}
+  else{pos[t]=pos[t]||[];const o=pos[t][n]||{};pos[t][n]={dx:r2((+o.dx||0)+v),dy:0}}
+  instSet({pos})});
+$('#inSelReset').onclick=()=>{if(!instSel)return;const [t,i]=instSel.split(':');const pos=JSON.parse(JSON.stringify(cur.inst&&cur.inst.pos||{}));if(pos[t])pos[t][+i]=null;if(t!=='bus')pos[t+'G']={dx:0,dy:(pos[t+'G']||{}).dy||0};instSet({pos})};
 $('#inAuto').onclick=()=>{instSel='';instSet({pos:{},rot:[]})};
 // السحب والتكبير باللمس أو الفأرة
 const instZ={s:1,x:0,y:0};
@@ -1521,24 +1533,21 @@ function instZoomAt(f,cx,cy){const pic=$('#instPic'),r=pic.getBoundingClientRect
   instZ.s=Math.min(6,Math.max(1,instZ.s*f));instZ.x=cx-r.left-px*instZ.s;instZ.y=cy-r.top-py*instZ.s;instZApply()}
 $('#inZin').onclick=()=>instZoomAt(1.4);$('#inZout').onclick=()=>instZoomAt(1/1.4);$('#inZfit').onclick=()=>{instZ.s=1;instZ.x=0;instZ.y=0;instZApply()};
 (()=>{const pic=$('#instPic'),pts=new Map();let drag=null,pinch=null,pan=null;
-  const cancelDrag=()=>{if(drag){drag.g.removeAttribute('transform');drag=null}};
+  const cancelDrag=()=>{drag=null};
   pic.addEventListener('wheel',e=>{if(!(e.ctrlKey||instZ.s>1))return;e.preventDefault();instZoomAt(e.deltaY<0?1.15:1/1.15,e.clientX,e.clientY)},{passive:false});
   pic.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pts.size===2){cancelDrag();pan=null;const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,s:instZ.s,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,x:instZ.x,y:instZ.y};e.preventDefault();return}
     if(pts.size>2)return;
     const g=e.target.closest('[data-dev]');
     if(!g){if(instZ.s>1){pan={x:e.clientX,y:e.clientY,ox:instZ.x,oy:instZ.y};pic.setPointerCapture&&pic.setPointerCapture(e.pointerId);e.preventDefault()}return}
-    const svg=pic.querySelector('svg'),rc=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal,k=+svg.dataset.k;
-    drag={g,id:g.dataset.dev,x:e.clientX,y:e.clientY,u:vb.width/rc.width,k,moved:false};g.setPointerCapture&&g.setPointerCapture(e.pointerId);g.style.cursor='grabbing';e.preventDefault()});
+    drag={g,id:g.dataset.dev,x:e.clientX,y:e.clientY,ox:instZ.x,oy:instZ.y,moved:false};e.preventDefault()});
   pic.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pinch&&pts.size>=2){const [a,b]=[...pts.values()],r=pic.getBoundingClientRect(),d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
       const px=(pinch.mx-r.left-pinch.x)/pinch.s,py=(pinch.my-r.top-pinch.y)/pinch.s;instZ.s=Math.min(6,Math.max(1,pinch.s*d/pinch.d));instZ.x=mx-r.left-px*instZ.s;instZ.y=my-r.top-py*instZ.s;instZApply();return}
     if(pan){instZ.x=pan.ox+e.clientX-pan.x;instZ.y=pan.oy+e.clientY-pan.y;instZApply();return}
-    if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;drag.g.setAttribute('transform','translate('+dx*drag.u+' '+dy*drag.u+')')});
+    if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;if(drag.moved&&instZ.s>1){instZ.x=drag.ox+dx;instZ.y=drag.oy+dy;instZApply()}});
   const end=e=>{pts.delete(e.pointerId);if(pinch){if(pts.size<2)pinch=null;return}if(pan){pan=null;return}if(!drag)return;const d=drag;drag=null;const [t,i]=d.id.split(':');
-    if(!d.moved){instSel=instSel===d.id?'':d.id;instRender();return}
-    const dm=Math.round((e.clientX-d.x)*d.u/d.k*100)/100,dn=-Math.round((e.clientY-d.y)*d.u/d.k*100)/100;
-    const pos=JSON.parse(JSON.stringify(cur.inst&&cur.inst.pos||{}));pos[t]=pos[t]||[];const o=pos[t][+i]||{dx:0,dy:0};pos[t][+i]={dx:Math.round((o.dx+dm)*100)/100,dy:Math.round((o.dy+dn)*100)/100};instSel=d.id;instSet({pos})};
+    if(!d.moved){instSel=instSel===d.id?'':d.id;instRender()}};
   pic.addEventListener('pointerup',end);pic.addEventListener('pointercancel',end)})();
 // معاينة الصفحة قبل الحفظ
 function instPvFit(){const sc=$('#inPvScale'),sh=sc.firstChild;if(sh)fitOne(sh);const w=$('#inPvBox').clientWidth,k=Math.min(1,w/880);sc.style.transform='scale('+k+')';$('#inPvBox').style.height=(sc.offsetHeight*k)+'px'}
