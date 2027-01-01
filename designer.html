@@ -1843,7 +1843,7 @@ function updSun() { window.__dzDirty && window.__dzDirty();
   const k = Math.max(0, Math.min(1, Math.sin(s.el) * 3));
   sunL.intensity = up ? 0.25 + 0.95 * k : 0; hemi.intensity = up ? 0.35 + 0.25 * k : 0.18;
   sunL.position.copy(C).addScaledVector(d, R * 2.5); sunL.target.position.copy(C); sunL.target.updateMatrixWorld();
-  sunMesh.visible = up; sunMesh.position.copy(C).addScaledVector(d, R * 1.3);
+  sunMesh.visible = up; sunMesh.position.copy(C).addScaledVector(d, R * 1.3); if (window.__noSun) sunMesh.visible = false;
   const sky = up ? SKY[1].clone().lerp(SKY[2], k) : SKY[0]; renderer.setClearColor(sky); stage.parentElement.style.background = '#' + sky.getHexString();
   if (realOn) { realSky(up, k, s.el); sunMesh.visible = false; }
   const frac = shadeNow(LR, locVec(cur, s));
