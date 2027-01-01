@@ -1,12 +1,12 @@
 {
- "name": "عروض الأسعار",
- "short_name": "عروض الأسعار",
+ "name": "P. Z Designer",
+ "short_name": "P. Z Designer",
  "lang": "ar",
  "dir": "rtl",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#eef2f7",
+ "background_color": "#f1f8ec",
  "theme_color": "#1d5797",
  "icons": [
   {
