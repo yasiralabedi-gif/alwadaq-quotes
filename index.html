@@ -1417,7 +1417,7 @@ function instWire(S,G){if(String(S.cab)==='0'||!G.inv||!G.bs.length)return null;
   const miss=MAN?G.iv.filter((d,i)=>!LK.some(l=>l.i===i&&l.p==='+')||!LK.some(l=>l.i===i&&l.p==='-')).map(d=>d.i+1):[];
   const how=MAN?'طريقة الربط: يدوي حسب اختيارك'+(bus?' مع باسبار':' بدون باسبار')+(miss.length?' · تنبيه: إنفرتر '+miss.join('، ')+' غير موصول بالكامل':''):bus?'طريقة الربط: كل بطارية بكيبل مستقل ومتساوي الطول إلى أسفل الباسبار، والإنفرترات إلى أعلى الباسبار (الطرف المقابل) لتوزيع التيار بالتساوي':
     'طريقة الربط: توازي مع سحب قطري، الموجب من أول بطارية والسالب من آخر بطارية لتوزيع التيار بالتساوي'+(G.inv>1?' · يُنصح بباسبار عند وجود أكثر من إنفرتر':'');
-  const cur='التيار: '+Ii+'A لكل إنفرتر ('+f(S.kw)+' kW على '+f(S.bv)+' V) · المجموع '+It+'A'+(auto?' · السمك محسوب تلقائياً مع هامش 25%':'')+(MAN?' · تيار كل سلك = أعلى قيمة بين الشحن والتفريغ مع كل الإنفرترات':'');
+  const cur='التيار: '+Ii+'A لكل إنفرتر ('+f(S.kw)+' kW على '+f(S.bv)+' V) · المجموع '+It+'A'+(auto?' · السمك محسوب تلقائياً مع هامش 25%':'')+(MAN?' · تيار كل سلك = أسوأ حالة (شحن أو تفريغ، مع أي عدد من الإنفرترات يعمل)':'');
   return {auto,P,T,IT,SL,brks,sp,sn,lugs,amp,sizes,low,how,cur,Ii,It,f,FL,MAN,miss}}
 const instNB=S=>S.bt==='rack'?Math.ceil((S.bat|0)/Math.max(1,S.rk|0)):(S.bat|0);
 const INVC=['#1f77d0','#2e9e4a','#e08a00','#8e44ad','#c0392b','#16a085','#d35400','#34495e','#b7950b','#7f8c8d'];
@@ -1439,7 +1439,8 @@ function instFlow(S,G,P,bs,Ii){const idx={},nodes=[],id=k=>{if(idx[k]==null){idx
     const bat={},pc={};E.forEach(e=>{const I=(V[e.a]-V[e.b])*e.g;if(e.bat!=null)bat[e.bat]=I;else pc[e.k]=I});return {bat,pc}});
   const M=bs.map(b=>G.iv.map((d,i)=>U[i]?U[i].bat[b.i]||0:0)),cur=G.iv.map((d,i)=>cI(i));
   const dis=M.map(r=>r.map((u,i)=>u*cur[i].d)),chg=M.map(r=>r.map((u,i)=>u*cur[i].c));
-  const pk=P.map((p,k)=>{let a=0,b=0;U.forEach((u,i)=>{if(!u)return;const v=u.pc[k]||0;a+=v*cur[i].d;b+=v*cur[i].c});return Math.max(Math.abs(a),Math.abs(b))});
+  // أسوأ حالة: أي مجموعة من الإنفرترات تعمل معاً، بالشحن أو بالتفريغ
+  const pk=P.map((p,k)=>{let dp=0,dn=0,cp=0,cn=0;U.forEach((u,i)=>{if(!u)return;const v=u.pc[k]||0,a=v*cur[i].d,b=v*cur[i].c;if(a>0)dp+=a;else dn-=a;if(b>0)cp+=b;else cn-=b});return Math.max(dp,dn,cp,cn)});
   return {U,bs:bs.map(b=>b.i),M,dis,chg,cur,pk,off:G.iv.map((d,i)=>!U[i]),bmax:S.bmax||200}}
 const BRBOX={inv65:[.127,.034,.465,.09],inv20:[.05,.024,.41,.089],batv:[.25,.125,.6,.167],cap:[.47,.55,.86,.95],dinv:[.08,.05,.62,.13],dbat:[.12,.05,.88,.1]};
 const ROTN={f:'أمام',b:'خلف',l:'يسار',r:'يمين'};
