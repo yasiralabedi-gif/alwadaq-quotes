@@ -304,6 +304,7 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
 .inst-sel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--accent-soft);border-radius:10px;padding:8px;margin:6px 0}.inst-arw{display:inline-flex;gap:4px}.inst-arw .btn{min-width:46px;font-size:18px}.inst-sel select.inp{width:auto;min-height:34px;padding:4px 8px}
 .inst-sel .btn{padding:5px 12px;min-height:34px}.inst-sel .btn.on{background:var(--accent);color:var(--accent-ink)}
 .inst-zb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0 0}.inst-zb .btn{min-width:42px;padding:4px 12px;min-height:36px;font-size:18px;font-weight:800}.inst-zb .btn.ghost{font-size:14px}
+.sim-bar{flex-wrap:wrap}.sim-bar .btn{padding:5px 12px;min-height:34px}.sim-bar .btn.on{background:var(--accent);color:var(--accent-ink)}.sim-sum{width:100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.sim-sum span{background:#fff;border:1px solid #cfe0c3;border-radius:999px;padding:2px 10px;font-weight:800;font-size:13.5px}.sim-sum span.ov{color:#c0392b;border-color:#c0392b}#inConnB.on{background:#e0a800;border-color:#e0a800}
 .fl-lk{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.fl-lk div{border:2px solid;border-radius:10px;padding:6px 12px;font-size:14px;line-height:1.6;background:#fff}
 .inst-fl{margin:4px 0;font-size:12.5px}.inst-fl td,.inst-fl th{padding:3px 5px;text-align:center!important;direction:ltr}.inst-fl th{font-size:12px;line-height:1.3}.in-lk{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--accent-soft);border-radius:10px;padding:6px 8px}.in-lk select.inp,.in-cur input.inp{width:auto;min-height:34px;padding:4px 8px}.in-lk .sw{width:14px;height:14px;border-radius:4px;display:inline-block}.in-cur{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.in-cur input.inp{width:90px}
 .inst-pic{background:#fff;border-radius:10px;overflow:hidden;margin:8px 0;border:1px solid rgba(127,140,160,.3)}
@@ -620,7 +621,7 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
   <details class="inst-dim" id="inManBox" open><summary>التوصيل اليدوي للأسلاك</summary><p class="hint" style="margin:4px 0">لكل سلك اختر الإنفرتر والطرف (موجب أو سالب) والبطارية التي يصل إليها، أو الباسبار إن وُجد. يمكنك إضافة أكثر من سلك لنفس الطرف.</p>
     <div class="field" style="max-width:360px"><label for="inJmp">ربط البطاريات ببعض (توازي)</label><select class="inp" id="inJmp"><option value="">تلقائي (بدون باسبار نعم)</option><option value="1">نعم، وصلات قصيرة بين البطاريات</option><option value="0">لا</option></select></div>
     <div id="inLinks" style="display:grid;gap:6px;margin:8px 0"></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="inLinkAdd">+ إضافة سلك</button><button class="btn ghost" id="inLinkDef">توزيع مقترح متقاطع</button></div></details>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="inConnB">ربط بالنقر</button><button class="btn" id="inLinkAdd">+ إضافة سلك</button><button class="btn ghost" id="inLinkDef">توزيع مقترح متقاطع</button><button class="btn ghost" id="inLinkClr">مسح كل الأسلاك</button></div><p class="hint" id="inConnH" hidden style="margin:6px 0;font-weight:700;color:#2f6e14"></p></details>
   <details class="inst-dim" open><summary>تيار الشحن والتفريغ لكل إنفرتر</summary><p class="hint" style="margin:4px 0">اكتب تيار الشحن والتفريغ لكل إنفرتر (اتركه فارغاً ليُحسب من القدرة)، فيحسب البرنامج كم يصل لكل بطارية من كل إنفرتر وكم يُسحب من كل بطارية، حسب طول وسمك الأسلاك.</p>
     <div id="inCur" style="display:grid;gap:6px"></div>
     <div class="grid3" style="margin-top:6px"><div class="field"><label for="inRb">المقاومة الداخلية للبطارية (ملي أوم)</label><input class="inp ltr" id="inRb" inputmode="decimal"></div><div class="field"><label for="inBmax">أقصى تيار للبطارية (A)</label><input class="inp ltr" id="inBmax" inputmode="decimal"></div></div></details>
@@ -634,6 +635,7 @@ textarea.inp{resize:vertical;min-height:64px;line-height:1.55}
     <span class="inst-arw"><button class="btn" data-mv="u" title="للأعلى">▲</button><button class="btn" data-mv="d" title="للأسفل">▼</button><button class="btn" data-mv="r" title="لليمين">▶</button><button class="btn" data-mv="l" title="لليسار">◀</button></span>
     <select class="inp" id="inStep" title="مقدار الخطوة"><option value="0.05">خطوة 5 سم</option><option value="0.1" selected>خطوة 10 سم</option><option value="0.2">خطوة 20 سم</option><option value="0.5">خطوة 50 سم</option></select>
     <select class="inp" id="inMvMode"><option value="g">يمين ويسار: المجموعة كلها</option><option value="1">يمين ويسار: هذا الجهاز فقط</option></select><span id="inRotBox">الاتجاه: <button class="btn" data-rot="f">أمام</button><button class="btn" data-rot="b">خلف</button><button class="btn" data-rot="r">يمين</button><button class="btn" data-rot="l">يسار</button></span><button class="btn ghost" id="inSelReset">إرجاع موقعه</button></div>
+  <div id="inSimBar" class="inst-sel sim-bar"></div>
   <div class="inst-zb"><button class="btn" id="inZin" title="تكبير">+</button><button class="btn" id="inZout" title="تصغير">−</button><button class="btn ghost" id="inZfit">الحجم الكامل</button><span id="inZv" class="hint">100%</span><span class="hint">كبّر أو صغّر بإصبعين، وحرّك الصورة بإصبع واحد بعد التكبير</span></div>
   <div id="instPic" class="inst-pic" style="touch-action:none"></div>
   <div id="instInfo"></div>
@@ -1373,7 +1375,7 @@ function instWire(S,G){if(String(S.cab)==='0'||!G.inv||!G.bs.length)return null;
     P.push({pol,use,pts,len:Math.ceil((l+sl)*10-1e-6)/10,I:Math.ceil(I),cab:z.c,par:z.par,low:!auto&&CABA[man]<I*1.25,a:na,b:nb,inv})};
   const MAN=S.wm==='m',nd=(pol,b)=>(pol==='+'?'P':'N')+b.i;
   const bs=G.bs.slice().sort((a,b)=>a.x-b.x),n=bs.length,top=b=>b.y+b.h+.025,tx=(b,j)=>b.x+b.w*[.12,.24,.76,.88][j];
-  const T=[];bs.forEach(b=>{for(let j=0;j<4;j++)T.push({x:tx(b,j),y:top(b),p:j<2?'+':'-'})});
+  const T=[];bs.forEach(b=>{for(let j=0;j<4;j++)T.push({x:tx(b,j),y:top(b),p:j<2?'+':'-',b:b.i})});
   const yT=G.yTr,bw=Math.min(.42,S.iw*.95),bus=G.bus,brks=[],IT=[],SL=[];let ends;
   const jump=()=>{for(let i=1;i<n;i++){const a=bs[i-1],b=bs[i],ya=Math.max(top(a),top(b));
       add('+','link',[[tx(a,1),top(a)],[tx(a,1),ya+.1],[tx(b,0),ya+.1],[tx(b,0),top(b)]],.15,It*(n-i)/n,nd('+',a),nd('+',b));
@@ -1392,7 +1394,7 @@ function instWire(S,G){if(String(S.cab)==='0'||!G.inv||!G.bs.length)return null;
   let lane=0;const stk={},SO=[0,-.016,.016,-.032,.032,-.048,.048];
   G.iv.forEach((d,i)=>{const c=d.x+d.w/2,xr=Math.max(d.x+d.w*.8,c+bw/2+.04)+d.row*.1,e=ends(i);
     const yB=S.brk?Math.min(d.y-.22,(d.y-.12+yT+.1)/2):0;
-    [['+',d.x+d.w*.78,-.09,xr,yT+.065],['-',d.x+d.w*.88,-.05,xr+.045,yT+.035]].forEach(([pol,xs,jg,xv,yl])=>{IT.push({x:xs,y:d.y,p:pol});
+    [['+',d.x+d.w*.78,-.09,xr,yT+.065],['-',d.x+d.w*.88,-.05,xr+.045,yT+.035]].forEach(([pol,xs,jg,xv,yl])=>{IT.push({x:xs,y:d.y,p:pol,i});
       const a=[[xs,d.y],[xs,d.y+jg],[xv,d.y+jg]],src=(pol==='+'?'IP':'IN')+i,K=(pol==='+'?'KP':'KN')+i;
       if(!MAN){const b=[[xv,yl],[e[pol][0],yl],e[pol]],dst=bus?(pol==='+'?'BP':'BN'):ends.n[pol];
         if(S.brk){add(pol,'inv',[...a,[xv,yB+.1]],.3,Ii,src,K,i);add(pol,'brk',[[xv,yB-.1],...b],.3,Ii,K,dst,i)}else add(pol,'inv',[...a,...b],.3,Ii,src,dst,i);return}
@@ -1437,7 +1439,7 @@ function instFlow(S,G,P,bs,Ii){const idx={},nodes=[],id=k=>{if(idx[k]==null){idx
   const M=bs.map(b=>G.iv.map((d,i)=>U[i]?U[i].bat[b.i]||0:0)),cur=G.iv.map((d,i)=>cI(i));
   const dis=M.map(r=>r.map((u,i)=>u*cur[i].d)),chg=M.map(r=>r.map((u,i)=>u*cur[i].c));
   const pk=P.map((p,k)=>{let a=0,b=0;U.forEach((u,i)=>{if(!u)return;const v=u.pc[k]||0;a+=v*cur[i].d;b+=v*cur[i].c});return Math.max(Math.abs(a),Math.abs(b))});
-  return {bs:bs.map(b=>b.i),M,dis,chg,cur,pk,off:G.iv.map((d,i)=>!U[i]),bmax:S.bmax||200}}
+  return {U,bs:bs.map(b=>b.i),M,dis,chg,cur,pk,off:G.iv.map((d,i)=>!U[i]),bmax:S.bmax||200}}
 const BRBOX={inv65:[.127,.034,.465,.09],inv20:[.05,.024,.41,.089],batv:[.25,.125,.6,.167],cap:[.47,.55,.86,.95],dinv:[.08,.05,.62,.13],dbat:[.12,.05,.88,.1]};
 const ROTN={f:'أمام',b:'خلف',l:'يسار',r:'يمين'};
 function instSvg(S,opt){opt=opt||{};const G=instGeom(S),WR=S.wv===false?null:instWire(S,G),k=opt.scale||300,pad=.55,top=G.H+pad+.3+(G.wW?.3:0),VW=G.W+pad*2+.35;
@@ -1509,10 +1511,27 @@ function instSvg(S,opt){opt=opt||{};const G=instGeom(S),WR=S.wv===false?null:ins
     WR.brks.forEach(b=>{h+='<rect x="'+X(b.x)+'" y="'+Y(b.y+b.h)+'" width="'+b.w*k+'" height="'+b.h*k+'" rx="4" fill="#f4f4f2" stroke="#333" stroke-width="2"/><rect x="'+X(b.x+.03)+'" y="'+Y(b.y+b.h*.8)+'" width="'+(b.w-.06)*k+'" height="'+(.045*k)+'" fill="#222" rx="2"/><rect x="'+X(b.x+b.w/2-.012)+'" y="'+Y(b.y+b.h*.84)+'" width="'+(.024*k)+'" height="'+(.03*k)+'" fill="#e6a100"/>'+
       '<text x="'+X(b.x+b.w/2)+'" y="'+Y(b.y+.025)+'" font-size="'+(.028*k)+'" text-anchor="middle" font-weight="800" fill="#222">DC '+WR.amp+'A</text>'+'<text x="'+X(b.x+b.w/2)+'" y="'+Y(b.y+b.h*.33)+'" font-size="'+(.04*k)+'" text-anchor="middle" font-weight="800" fill="#222">قاطع</text>'});
     WR.SL.forEach(t=>{h+='<circle cx="'+X(t.x)+'" cy="'+Y(t.y)+'" r="'+(.011*k)+'" fill="#e8e8e8" stroke="#333" stroke-width="2"/>'});[...WR.T,...WR.IT].forEach(t=>{h+='<circle cx="'+X(t.x)+'" cy="'+Y(t.y)+'" r="'+(.013*k)+'" fill="'+(t.p==='+'?RC:BC)+'" stroke="#fff" stroke-width="2"/>'});
-    if(WR.FL)G.bs.forEach(b=>{const j=WR.FL.bs.indexOf(b.i);if(j<0)return;const d=WR.FL.dis[j].reduce((a,v)=>a+v,0),c=WR.FL.chg[j].reduce((a,v)=>a+v,0),ov=Math.max(d,c)>WR.FL.bmax,cx=b.x+b.w/2,yy=b.y+b.h*.62;
+    if(WR.FL&&!opt.sim)G.bs.forEach(b=>{const j=WR.FL.bs.indexOf(b.i);if(j<0)return;const d=WR.FL.dis[j].reduce((a,v)=>a+v,0),c=WR.FL.chg[j].reduce((a,v)=>a+v,0),ov=Math.max(d,c)>WR.FL.bmax,cx=b.x+b.w/2,yy=b.y+b.h*.62;
       h+='<text x="'+X(cx)+'" y="'+Y(yy)+'" font-size="'+(.034*k)+'" text-anchor="middle" font-weight="900" fill="'+(ov?'#c0392b':'#1f5ea8')+'" stroke="#fff" stroke-width="4" paint-order="stroke">تفريغ '+Math.round(d)+'A</text><text x="'+X(cx)+'" y="'+Y(yy-.045)+'" font-size="'+(.034*k)+'" text-anchor="middle" font-weight="900" fill="'+(ov?'#c0392b':'#2f6e14')+'" stroke="#fff" stroke-width="4" paint-order="stroke">شحن '+Math.round(c)+'A</text>'});
     G.bs.forEach(b=>{const yy=b.y+b.h-.06;h+='<text x="'+X(b.x+b.w*.18)+'" y="'+Y(yy)+'" font-size="'+(.045*k)+'" text-anchor="middle" font-weight="900" fill="'+RC+'" stroke="#fff" stroke-width="3" paint-order="stroke">+</text><text x="'+X(b.x+b.w*.82)+'" y="'+Y(yy)+'" font-size="'+(.045*k)+'" text-anchor="middle" font-weight="900" fill="'+BC+'" stroke="#fff" stroke-width="3" paint-order="stroke">−</text>'});
-    h+='</g>'}
+    h+='</g>';
+    const SIM=opt.sim,F=WR.FL;if(SIM&&F){const sg=SIM.m==='c'?-1:1,on=i=>SIM.i<0||SIM.i===i;let mx=1;
+      const PI=WR.P.map((p,k)=>{let v=0;F.U.forEach((u,i)=>{if(u&&on(i))v+=(u.pc[k]||0)*F.cur[i][SIM.m]});return v*sg});PI.forEach(v=>mx=Math.max(mx,Math.abs(v)));let lab='';
+      h+='<style>@keyframes inflw{to{stroke-dashoffset:-60}}.inflw{animation:inflw .8s linear infinite}</style><g pointer-events="none" fill="none" stroke-linecap="round" stroke-linejoin="round">';
+      WR.P.forEach((p,q)=>{const v=PI[q];if(Math.abs(v)<.5)return;const pts=v>0?p.pts:p.pts.slice().reverse(),w=(2.5+4.5*Math.abs(v)/mx);
+        h+='<path d="'+pth(pts)+'" stroke="#ffd21f" stroke-width="'+w+'" stroke-dasharray="10 20" class="inflw"/>';h+='';
+        const m=pts[Math.floor(pts.length/2)],m0=pts[Math.floor(pts.length/2)-1]||m,mxp=(m[0]+m0[0])/2,myp=(m[1]+m0[1])/2;
+        const vt=Math.abs(m[0]-m0[0])<1e-6;lab+='<text x="'+(X(mxp)+(vt?(p.pol==='+'?-1:1)*.055*k:0))+'" y="'+(Y(myp)-(vt?0:6)+(!vt&&p.pol==='-'?.05*k:0))+'" font-size="'+(.036*k)+'" text-anchor="middle" font-weight="900" fill="#8a5200" stroke="#fff" stroke-width="4" paint-order="stroke">'+Math.round(Math.abs(v))+'A</text>'});
+      h+='</g><g pointer-events="none">'+lab;
+      G.bs.forEach(b=>{const j=F.bs.indexOf(b.i);if(j<0)return;let v=0;F.M[j].forEach((u,i)=>{if(on(i))v+=u*F.cur[i][SIM.m]});const ov=Math.abs(v)>F.bmax,t=(SIM.m==='c'?'تستلم ':'تعطي ')+Math.round(Math.abs(v))+'A',cx=b.x+b.w/2,yy=b.y+b.h*.35;
+        h+='<rect x="'+(X(cx)-.2*k)+'" y="'+(Y(yy)-.05*k)+'" width="'+(.4*k)+'" height="'+(.07*k)+'" rx="10" fill="'+(ov?'#c0392b':SIM.m==='c'?'#2f8f1e':'#e07b00')+'" opacity=".95"/><text x="'+X(cx)+'" y="'+(Y(yy)-.003*k)+'" font-size="'+(.042*k)+'" text-anchor="middle" font-weight="900" fill="#fff">'+t+'</text>'});
+      G.iv.forEach(d=>{if(!on(d.i))return;const c=F.cur[d.i][SIM.m];h+='<rect x="'+(X(d.x+d.w/2)-.2*k)+'" y="'+(Y(d.y+d.h*.45)-.05*k)+'" width="'+(.4*k)+'" height="'+(.07*k)+'" rx="10" fill="'+INVC[d.i%INVC.length]+'"/><text x="'+X(d.x+d.w/2)+'" y="'+(Y(d.y+d.h*.45)-.003*k)+'" font-size="'+(.04*k)+'" text-anchor="middle" font-weight="900" fill="#fff">'+(SIM.m==='c'?'يشحن ':'يسحب ')+Math.round(c)+'A</text>'});
+      h+='</g>'}
+    const CN=opt.conn;if(ed&&CN&&CN.on){const fr=CN.from;h+='<g>';
+      WR.IT.forEach(t=>{const act=fr&&fr.i===t.i&&fr.p===t.p;h+='<g data-dev="term:i:'+t.i+':'+t.p+'" style="cursor:pointer"><circle cx="'+X(t.x)+'" cy="'+Y(t.y)+'" r="'+(.034*k)+'" fill="'+(act?'rgba(255,210,31,.55)':'rgba(79,157,42,.18)')+'" stroke="'+(act?'#e0a800':'#4f9d2a')+'" stroke-width="'+(act?4:2)+'"/></g>'});
+      WR.T.forEach(t=>{const ok=fr&&fr.p===t.p;h+='<g data-dev="term:b:'+t.b+':'+t.p+'" style="cursor:pointer"><circle cx="'+X(t.x)+'" cy="'+Y(t.y)+'" r="'+(.03*k)+'" fill="'+(ok?'rgba(79,157,42,.35)':'rgba(120,120,120,.12)')+'" stroke="'+(ok?'#2f8f1e':'#999')+'" stroke-width="'+(ok?3:1.5)+'"/></g>'});
+      if(G.bus){const u=G.bus;h+='<g data-dev="term:bus:0:'+(fr?fr.p:'+')+'" style="cursor:pointer"><rect x="'+X(u.x)+'" y="'+Y(u.y+u.h)+'" width="'+u.w*k+'" height="'+u.h*k+'" fill="'+(fr?'rgba(79,157,42,.3)':'transparent')+'" stroke="'+(fr?'#2f8f1e':'none')+'" stroke-width="3" rx="6"/></g>'}
+      h+='</g>'}}
   // خطوط الأبعاد
   const dim=(x1,y1,x2,y2,t,off,col,sz)=>{const v=x1===x2,c=col||'#c0392b';let s='<g stroke="'+c+'" stroke-width="2" fill="'+c+'"><line x1="'+X(x1)+'" y1="'+Y(y1)+'" x2="'+X(x2)+'" y2="'+Y(y2)+'"/>';
     s+=v?'<line x1="'+(X(x1)-8)+'" y1="'+Y(y1)+'" x2="'+(X(x1)+8)+'" y2="'+Y(y1)+'"/><line x1="'+(X(x1)-8)+'" y1="'+Y(y2)+'" x2="'+(X(x1)+8)+'" y2="'+Y(y2)+'"/>':'<line x1="'+X(x1)+'" y1="'+(Y(y1)-8)+'" x2="'+X(x1)+'" y2="'+(Y(y1)+8)+'"/><line x1="'+X(x2)+'" y1="'+(Y(y1)-8)+'" x2="'+X(x2)+'" y2="'+(Y(y1)+8)+'"/>';
@@ -1571,11 +1590,28 @@ const withIn=q=>!!(q&&q.inst&&q.inst.on);
 function instOpen(){if(!cur)return;const dlg=$('#instDlg');dlg.hidden=false;document.body.style.overflow='hidden';instRender()}
 function instSet(patch){if(('inv' in patch||'bat' in patch||'bt' in patch||'rk' in patch)&&!('links' in patch)&&cur.inst&&cur.inst.wm==='m'){const S0=instState({...cur,inst:{...cur.inst,...patch}});patch.links=instDefLinks(S0.inv,instNB(S0))}if(['inv','bat','bt','rk'].some(k=>k in patch)&&!('pos' in patch)){const o=(cur.inst&&cur.inst.pos)||{};patch.pos={invG:{dy:(o.invG||{}).dy||0},batG:{dy:(o.batG||{}).dy||0}};instSel=''}cur.inst={...(cur.inst||{}),...patch};touch();instRender();instUI()}
 let instSel='';
-function instRender(){const S=instState(cur),r=instSvg(S,{scale:300,edit:true,sel:instSel});$('#instPic').innerHTML=r.svg;instZApply();instSelUI(S);$('#instInfo').innerHTML=instTable(S,r.G);
+let instSim=null;const instConn={on:false,from:null};
+function instRender(){const S=instState(cur),r=instSvg(S,{scale:300,edit:true,sel:instSel,sim:instSim,conn:instConn});$('#instPic').innerHTML=r.svg;instZApply();instSelUI(S);$('#instInfo').innerHTML=instTable(S,r.G);
   $('#inInv').textContent=S.inv;$('#inBat').textContent=S.bat;$('#inBt').value=S.bt;const RK=S.bt==='rack',PHh=S.look==='photo',rcw=S.rbw||(PHh?.62:.6),EV={...S,bw:RK?rcw:S.bw,bh:RK?(S.rbh||(PHh?rcw*82/361:.15)):S.bh,bd:RK?(S.rbd||.5):S.bd};
   $('#in_bwN').textContent=RK?'عرض خزانة البطاريات':'عرض البطارية';$('#in_bhN').textContent=RK?'ارتفاع وحدة البطارية':'ارتفاع البطارية';$('#in_bdN').textContent=RK?'عمق الخزانة':'عمق البطارية';
   ['iw','ih','id','bw','bh','bd','rk','front'].forEach(k=>{const e=$('#in_'+k);if(e&&document.activeElement!==e)e.value=k==='rk'?S.rk:Math.round(EV[k]*1000)/10});$('#in_rkL').hidden=S.bt!=='rack';$('#inLook').value=S.look;$('#inIp').value=S.ip;$('#inBrI').value=S.brI;$('#inBrB').value=S.brB;$('#inCab').value=String(S.cab);$('#inWv').value=S.wv?'1':'0';$('#inBus').value=S.bus;$('#inBv').value=String(S.bv);if(document.activeElement!==$('#inKw'))$('#inKw').value=S.kw;$('#inBrk').value=S.brk?'1':'0';$('#inIpL').hidden=S.look!=='photo';[['#inWW',S.wallW],['#inWH',S.wallH],['#inGap',S.gap]].forEach(([id,v])=>{if(document.activeElement!==$(id))$(id).value=v?v:''});$('#inOn').checked=S.on;instManUI(S,r.WR,r.G)}
-function instManUI(S,WR,G){$('#inWm').value=S.wm;$('#inManBox').hidden=S.wm!=='m';$('#inJmp').value=S.jmp==null?'':S.jmp?'1':'0';
+function instTermTap(id){const [,k,n,p]=id.split(':'),F=instConn.from;
+  if(k==='i'){instConn.from=F&&F.i===+n&&F.p===p?null:{i:+n,p};instConnHint();instRender();return}
+  if(!F){toast('اضغط أولاً على طرف الإنفرتر (الموجب أو السالب)');return}
+  if(k==='b'&&p!==F.p){toast(F.p==='+'?'اختر طرفاً موجباً (أحمر) في البطارية':'اختر طرفاً سالباً (أسود) في البطارية');return}
+  const S=instState(cur),L=(S.links||[]).slice(),t=k==='bus'?'b':+n;
+  if(L.some(l=>l.i===F.i&&l.p===F.p&&l.t===t)){toast('هذا السلك موجود');return}
+  L.push({i:F.i,p:F.p,t});instConn.from=null;instConnHint();instSet({wm:'m',links:L});toast('تم وصل '+(F.p==='+'?'موجب':'سالب')+' إنفرتر '+(F.i+1)+' إلى '+(t==='b'?'الباسبار':(S.bt==='rack'?'خزانة ':'بطارية ')+(t+1)))}
+function instConnHint(){const b=$('#inConnB'),h=$('#inConnH');if(!b)return;b.classList.toggle('on',instConn.on);b.textContent=instConn.on?'إنهاء الربط بالنقر':'ربط بالنقر';
+  h.hidden=!instConn.on;h.textContent=!instConn.from?'اضغط على طرف الإنفرتر (الدائرة الخضراء تحته)، ثم على طرف البطارية بنفس اللون أو على الباسبار.':'اخترت '+(instConn.from.p==='+'?'موجب':'سالب')+' إنفرتر '+(instConn.from.i+1)+'. اضغط الآن على طرف '+(instConn.from.p==='+'?'موجب (أحمر)':'سالب (أسود)')+' في البطارية المطلوبة.'}
+function instSimUI(S,WR){const bar=$('#inSimBar');if(!bar)return;const F=WR&&WR.FL;
+  if(!F){bar.innerHTML='<span class="hint">المحاكاة تحتاج رسم الأسلاك.</span>';return}
+  const b=(a,t,on,st)=>'<button class="btn'+(on?' on':'')+'" data-sim="'+a+'"'+(st?' style="'+st+'"':'')+'>'+t+'</button>';const m=instSim?instSim.m:'d',i=instSim?instSim.i:null;
+  let h='<b>محاكاة التيار:</b>'+b('m:d','تفريغ',instSim&&m==='d')+b('m:c','شحن',instSim&&m==='c')+'<span style="width:8px"></span>'+b('i:-1','كل الإنفرترات',instSim&&i===-1)+
+    Array.from({length:S.inv},(_,k)=>b('i:'+k,'إنفرتر '+(k+1),instSim&&i===k,'border-color:'+INVC[k%INVC.length]+';'+(instSim&&i===k?'background:'+INVC[k%INVC.length]+';color:#fff':'color:'+INVC[k%INVC.length]))).join('')+(instSim?b('off','إيقاف'):'');
+  if(instSim){const on=x=>i<0||i===x,nm=S.bt==='rack'?'خزانة ':'بطارية ';h+='<div class="sim-sum">'+F.bs.map((bi,j)=>{let v=0;F.M[j].forEach((u,x)=>{if(on(x))v+=u*F.cur[x][m]});const ov=Math.abs(v)>F.bmax;return '<span'+(ov?' class="ov"':'')+'>'+nm+(bi+1)+': '+(m==='c'?'تستلم ':'تعطي ')+Math.round(Math.abs(v))+'A</span>'}).join('')+'</div>'}
+  bar.innerHTML=h}
+function instManUI(S,WR,G){instSimUI(S,WR);instConnHint();$('#inWm').value=S.wm;$('#inManBox').hidden=S.wm!=='m';$('#inJmp').value=S.jmp==null?'':S.jmp?'1':'0';
   [['#inRb',S.rb],['#inBmax',S.bmax]].forEach(([id,v])=>{if(document.activeElement!==$(id))$(id).value=v});
   const bus=!!G.bus,nm=S.bt==='rack'?'خزانة ':'بطارية ';
   const info=l=>{if(!WR||!WR.MAN)return '';const p=WR.P.find(p=>p.lk===l);return p?p.len.toLocaleString('en-US')+' م · '+p.cab+' ملم² · '+p.I+'A':''};
@@ -1589,6 +1625,9 @@ function instManUI(S,WR,G){$('#inWm').value=S.wm;$('#inManBox').hidden=S.wm!=='m
 $('#inWm').onchange=e=>{const S=instState(cur);instSet(e.target.value==='m'?{wm:'m',links:S.links&&S.links.length?S.links:instDefLinks(S.inv,instNB(S))}:{wm:'a'})};
 $('#inJmp').onchange=e=>instSet({jmp:e.target.value===''?null:e.target.value==='1'});
 $('#inLinkDef').onclick=()=>{const S=instState(cur);instSet({links:instDefLinks(S.inv,instNB(S))})};
+$('#inConnB').onclick=()=>{instConn.on=!instConn.on;instConn.from=null;if(instConn.on){instSim=null;const S=instState(cur);if(S.wm!=='m'){instSet({wm:'m',links:S.links||[]});}else instRender();setTimeout(()=>$('#instPic').scrollIntoView({block:'center',behavior:'smooth'}),50)}else instRender()};
+$('#inLinkClr').onclick=()=>{if(!confirm('حذف كل الأسلاك اليدوية؟'))return;instConn.from=null;instSet({links:[]})};
+$('#inSimBar').addEventListener('click',e=>{const t=e.target.closest('[data-sim]');if(!t)return;const v=t.dataset.sim;if(v==='off')instSim=null;else{const [k,x]=v.split(':');instSim=instSim||{m:'d',i:-1};if(k==='m')instSim.m=x;else instSim.i=+x;instConn.on=false;instConn.from=null}instRender()});
 $('#inLinkAdd').onclick=()=>{const S=instState(cur),L=(S.links||[]).slice();L.push({i:0,p:'+',t:0});instSet({links:L})};
 $('#inLinks').addEventListener('change',e=>{const t=e.target,k=+t.dataset.lk;if(isNaN(k))return;const L=(instState(cur).links||[]).map(l=>({...l}));const f=t.dataset.f,v=t.value;
   L[k][f]=f==='p'?v:f==='t'&&v==='b'?'b':+v;document.activeElement&&document.activeElement.blur();instSet({links:L})});
@@ -1649,7 +1688,7 @@ $('#inZin').onclick=()=>instZoomAt(1.4);$('#inZout').onclick=()=>instZoomAt(1/1.
     if(pan){instZ.x=pan.ox+e.clientX-pan.x;instZ.y=pan.oy+e.clientY-pan.y;instZApply();return}
     if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;if(drag.moved&&instZ.s>1){instZ.x=drag.ox+dx;instZ.y=drag.oy+dy;instZApply()}});
   const end=e=>{pts.delete(e.pointerId);if(pinch){if(pts.size<2)pinch=null;return}if(pan){pan=null;return}if(!drag)return;const d=drag;drag=null;const [t,i]=d.id.split(':');
-    if(!d.moved){instSel=instSel===d.id?'':d.id;instRender()}};
+    if(!d.moved){if(d.id.startsWith('term:')){instTermTap(d.id);return}if(instConn.on&&d.id==='bus:0'&&instConn.from){instTermTap('term:bus:0:'+instConn.from.p);return}instSel=instSel===d.id?'':d.id;instRender()}};
   pic.addEventListener('pointerup',end);pic.addEventListener('pointercancel',end)})();
 // معاينة الصفحة قبل الحفظ
 function instPvFit(){const sc=$('#inPvScale'),sh=sc.firstChild;if(sh)fitOne(sh);const w=$('#inPvBox').clientWidth,k=Math.min(1,w/880);sc.style.transform='scale('+k+')';$('#inPvBox').style.height=(sc.offsetHeight*k)+'px'}
