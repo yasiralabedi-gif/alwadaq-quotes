@@ -1405,8 +1405,9 @@ function instWire(S,G){if(String(S.cab)==='0'||!G.inv||!G.bs.length)return null;
           pts=[...st,[xv,yL],[xt,yL],[xt,top(b)]];dst=nd(pol,b)}
         add(pol,(S.brk?'brk':'inv')+(l.t==='b'?'':'b'),pts,.3,Ii/L.length,from,dst,i);P[P.length-1].lk=(S.links||[]).indexOf(l)})});
     if(S.brk&&(!MAN||LK.some(l=>l.i===i)))brks.push({x:xr-.045,y:yB-.1,w:.135,h:.2,i})});
-  let FL=null;if(MAN||S.fl!==false){FL=instFlow(S,G,P,bs,Ii);if(FL&&MAN&&auto){P.forEach(p=>{if(p.use==='bank')return;const z=cabFor(Math.max(FL.pk[P.indexOf(p)]||0,1));p.I=Math.ceil(FL.pk[P.indexOf(p)]||0);p.cab=z.c;p.par=z.par});FL=instFlow(S,G,P,bs,Ii)}
-    else if(FL&&MAN)P.forEach((p,k)=>{p.I=Math.ceil(FL.pk[k]||0);p.low=CABA[p.cab]<p.I*1.25})}
+  let FL=null;if(MAN||S.fl!==false){FL=instFlow(S,G,P,bs,Ii);if(FL&&MAN&&auto){// السمك يغيّر المقاومة فيتغيّر التوزيع: نكرر حتى يثبت
+      for(let it=0;it<6;it++){let ch=false;P.forEach((p,k)=>{if(p.use==='bank')return;const z=cabFor(Math.max(FL.pk[k]||0,1));if(z.c!==p.cab||z.par!==p.par){p.cab=z.c;p.par=z.par;ch=true}});FL=instFlow(S,G,P,bs,Ii);if(!ch)break}}
+    if(FL&&MAN)P.forEach((p,k)=>{if(p.use==='bank')return;p.I=Math.ceil(FL.pk[k]||0);p.low=!auto&&CABA[p.cab]<p.I*1.25})}
   const NM={invb:'من الإنفرتر إلى البطارية',brkb:'من القاطع إلى البطارية',link:'ربط بين البطاريات',bank:'من كل بطارية إلى الباسبار (طول متساوٍ)',inv:S.brk?'من الإنفرتر إلى القاطع':(bus?'من الإنفرتر إلى الباسبار':'من الإنفرتر إلى البطاريات'),brk:bus?'من القاطع إلى الباسبار':'من القاطع إلى البطاريات'};
   const f=n=>(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:2});
   const sum=pol=>{const L=P.filter(p=>p.pol===pol);let cnt=0,tot=0;const g={},ord=[];L.forEach(p=>{cnt+=p.par;tot+=p.len*p.par;const k=p.use+'|'+p.cab+'|'+p.par+'|'+p.len+'|'+p.I;if(!g[k]){g[k]=0;ord.push(k)}g[k]+=p.par});
@@ -1416,7 +1417,7 @@ function instWire(S,G){if(String(S.cab)==='0'||!G.inv||!G.bs.length)return null;
   const miss=MAN?G.iv.filter((d,i)=>!LK.some(l=>l.i===i&&l.p==='+')||!LK.some(l=>l.i===i&&l.p==='-')).map(d=>d.i+1):[];
   const how=MAN?'طريقة الربط: يدوي حسب اختيارك'+(bus?' مع باسبار':' بدون باسبار')+(miss.length?' · تنبيه: إنفرتر '+miss.join('، ')+' غير موصول بالكامل':''):bus?'طريقة الربط: كل بطارية بكيبل مستقل ومتساوي الطول إلى أسفل الباسبار، والإنفرترات إلى أعلى الباسبار (الطرف المقابل) لتوزيع التيار بالتساوي':
     'طريقة الربط: توازي مع سحب قطري، الموجب من أول بطارية والسالب من آخر بطارية لتوزيع التيار بالتساوي'+(G.inv>1?' · يُنصح بباسبار عند وجود أكثر من إنفرتر':'');
-  const cur='التيار: '+Ii+'A لكل إنفرتر ('+f(S.kw)+' kW على '+f(S.bv)+' V) · المجموع '+It+'A'+(auto?' · السمك محسوب تلقائياً مع هامش 25%':'');
+  const cur='التيار: '+Ii+'A لكل إنفرتر ('+f(S.kw)+' kW على '+f(S.bv)+' V) · المجموع '+It+'A'+(auto?' · السمك محسوب تلقائياً مع هامش 25%':'')+(MAN?' · تيار كل سلك = أعلى قيمة بين الشحن والتفريغ مع كل الإنفرترات':'');
   return {auto,P,T,IT,SL,brks,sp,sn,lugs,amp,sizes,low,how,cur,Ii,It,f,FL,MAN,miss}}
 const instNB=S=>S.bt==='rack'?Math.ceil((S.bat|0)/Math.max(1,S.rk|0)):(S.bat|0);
 const INVC=['#1f77d0','#2e9e4a','#e08a00','#8e44ad','#c0392b','#16a085','#d35400','#34495e','#b7950b','#7f8c8d'];
